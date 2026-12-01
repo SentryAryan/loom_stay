@@ -1,9 +1,15 @@
 import { useAuth } from "@clerk/expo";
 import { Redirect } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 import { useThemeColors } from "@/theme";
+
+// On web, Google returns to this page inside the sign-in popup. This hands the result back to
+// the page that opened it and closes the popup. Sign-in screens call it too, but this route may
+// be the only code loaded in the popup. It does nothing on Android and iOS.
+WebBrowser.maybeCompleteAuthSession();
 
 // How long to wait for the session before assuming the sign-in did not complete.
 const SESSION_WAIT_MS = 8000;
