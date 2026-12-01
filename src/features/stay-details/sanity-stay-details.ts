@@ -10,7 +10,7 @@ export const STAY_DETAILS_QUERY = `*[_type == "property" && _id == $id][0]{
   "host": host->{ name, superhost, hostingSince, "photoUrl": photo.asset->url, "photoAlt": photo.alt },
   "cancellation": cancellationPolicy->{ title, summary, body },
   "houseRules": houseRules->{ title, summary, body, rules },
-  "checkInOut": checkInOut->{ title, summary, body, checkInTime, checkOutTime }
+  "checkInOut": checkInOut->{ title, summary, body }
 }`;
 
 interface RawPolicy {
@@ -18,8 +18,6 @@ interface RawPolicy {
   summary?: string;
   body?: string;
   rules?: string[];
-  checkInTime?: string;
-  checkOutTime?: string;
 }
 
 export interface RawStayDetails {
