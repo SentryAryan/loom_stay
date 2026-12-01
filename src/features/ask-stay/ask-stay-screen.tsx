@@ -5,13 +5,14 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "rea
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "@/components/app-text";
+import { Button } from "@/components/button";
 import { posthog } from "@/config/posthog";
 import { useStayDetails } from "@/features/stay-details/use-stay-details";
 import { useThemeColors } from "@/theme";
 
 import { AnswerCard } from "./answer-card";
 import { ChatInput } from "./chat-input";
-import { replyFor, TOPICS, topicsForQuestion, type AnswerCard as Card, type TopicId } from "./sample-answers";
+import { replyFor, TOPICS, topicsForQuestion, type AnswerCard as Card, type TopicId } from "./answers";
 import { TopicChips } from "./topic-chips";
 
 type Message = { id: number; from: "guest"; text: string } | { id: number; from: "assistant"; cards: Card[] };
@@ -24,7 +25,7 @@ function goBack(id: string) {
 export function AskStayScreen({ id }: { id: string }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
-  const { stay } = useStayDetails(id);
+  const { status, stay, retry } = useStayDetails(id);
   const [messages, setMessages] = useState<Message[]>([]);
   const nextId = useRef(1);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -38,7 +39,8 @@ export function AskStayScreen({ id }: { id: string }) {
   }, [id]);
 
   function send(guestText: string, topics: TopicId[], source: "chip" | "typed") {
-    const cards = replyFor(topics);
+    if (!stay) return;
+    const cards = replyFor(stay, topics);
     posthog?.capture("ask_stay_message_sent", { stay_id: id, source, topic_count: topics.length, answered: topics.length > 0 });
     setMessages((prev) => [
       ...prev,
@@ -85,14 +87,31 @@ export function AskStayScreen({ id }: { id: string }) {
         onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: true })}
         contentContainerClassName="gap-md px-5 py-md"
       >
-        {messages.length === 0 ? (
+        {status === "loading" ? (
+          <AppText variant="bodyMd" className="py-xl text-center text-on-surface-variant">
+            Loading this stay…
+          </AppText>
+        ) : null}
+        {status === "error" || status === "not-found" ? (
+          <View accessibilityLiveRegion="polite" className="items-center gap-md py-xl">
+            <AppText variant="headlineMd" className="text-center">
+              {status === "error" ? "Couldn't load this stay" : "We couldn't find this stay"}
+            </AppText>
+            <Button
+              title={status === "error" ? "Try again" : "Back"}
+              variant="secondary"
+              onPress={status === "error" ? retry : () => goBack(id)}
+            />
+          </View>
+        ) : null}
+        {stay && messages.length === 0 ? (
           <View className="items-center gap-sm py-xl">
             <Ionicons name="chatbox-ellipses-outline" size={32} color={colors.onSurfaceVariant} />
             <AppText variant="headlineMd" className="text-center">
               What would you like to know?
             </AppText>
             <AppText variant="bodyMd" className="text-center text-on-surface-variant">
-              Pick a topic or type a question. Answers show the stay and policy text word for word, with its source.
+              Pick a topic or type a question. Answers show this stay&apos;s own policy text word for word, with its source.
             </AppText>
           </View>
         ) : null}
@@ -113,9 +132,9 @@ export function AskStayScreen({ id }: { id: string }) {
         )}
       </ScrollView>
 
-      <TopicChips onPick={pickTopic} />
+      {stay ? <TopicChips onPick={pickTopic} /> : null}
       <View className="px-5" style={{ paddingBottom: insets.bottom + 12 }}>
-        <ChatInput onSend={(text) => send(text, topicsForQuestion(text), "typed")} />
+        {stay ? <ChatInput onSend={(text) => send(text, topicsForQuestion(text), "typed")} /> : null}
       </View>
     </KeyboardAvoidingView>
   );

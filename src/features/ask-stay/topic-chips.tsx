@@ -2,7 +2,7 @@ import { Pressable, ScrollView } from "react-native";
 
 import { AppText } from "@/components/app-text";
 
-import { TOPICS, type TopicId } from "./sample-answers";
+import { TOPICS, type TopicId } from "./answers";
 
 export function TopicChips({ onPick }: { onPick: (id: TopicId) => void }) {
   return (

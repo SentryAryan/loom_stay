@@ -2,7 +2,7 @@ import { View } from "react-native";
 
 import { AppText } from "@/components/app-text";
 
-import type { AnswerCard as Card } from "./sample-answers";
+import type { AnswerCard as Card } from "./answers";
 
 // One topic's answer: its text word for word, with the source underneath.
 export function AnswerCard({ card }: { card: Card }) {
