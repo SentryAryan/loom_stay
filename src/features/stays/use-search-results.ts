@@ -15,6 +15,12 @@ export interface SearchResultsState {
   /** True while a new search runs and the previous results are still on screen. */
   isRefreshing: boolean;
   retry: () => void;
+  /**
+   * Identifies one attempt at one request. It changes with the request and with each retry, so
+   * callers can report a settled search once per attempt. Never send it to analytics: the request
+   * carries the guest's words.
+   */
+  requestKey: string;
 }
 
 async function fetchSearch(request: SearchRequest, signal: AbortSignal): Promise<readonly Stay[]> {
@@ -52,6 +58,7 @@ export function useSearchResults(parsed: ParsedQuery): SearchResultsState {
   const key = JSON.stringify(request);
   const [settled, setSettled] = useState<Settled>(NOTHING_YET);
   const [attempt, setAttempt] = useState(0);
+  const requestKey = `${key}#${attempt}`;
 
   // The cache is only read here, never during render: React Compiler would memoize a render-time
   // read of module state and never see the result arrive.
@@ -82,11 +89,11 @@ export function useSearchResults(parsed: ParsedQuery): SearchResultsState {
   }, []);
 
   if (settled.status !== "none" && settled.key === key) {
-    return { status: settled.status, stays: settled.stays, isRefreshing: false, retry };
+    return { status: settled.status, stays: settled.stays, isRefreshing: false, retry, requestKey };
   }
   // A new search is running: keep the last results visible instead of flashing an empty list.
   if (settled.status === "ready" || settled.status === "empty") {
-    return { status: settled.status, stays: settled.stays, isRefreshing: true, retry };
+    return { status: settled.status, stays: settled.stays, isRefreshing: true, retry, requestKey };
   }
-  return { status: "loading", stays: [], isRefreshing: false, retry };
+  return { status: "loading", stays: [], isRefreshing: false, retry, requestKey };
 }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AppState } from "react-native";
 
 import { authErrorMessage } from "./auth-errors";
-import { SSO_REDIRECT_URL } from "./sso-redirect-url";
+import { getSsoRedirectUrl } from "./sso-redirect-url";
 
 const GOOGLE_FALLBACK = "We couldn't sign you in with Google. Try again.";
 const MISSING_REQUIREMENTS = "Google didn't share everything we need to create your account.";
@@ -31,7 +31,7 @@ export function useGoogleSignIn() {
     try {
       const { createdSessionId, setActive, signUp } = await startSSOFlow({
         strategy: "oauth_google",
-        redirectUrl: SSO_REDIRECT_URL,
+        redirectUrl: getSsoRedirectUrl(),
       });
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });

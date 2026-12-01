@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { ActivityIndicator, FlatList, Keyboard, Pressable, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,11 +10,14 @@ import { posthog } from "@/config/posthog";
 import { openStay } from "@/features/stay-details/open-stay";
 import { useFavorites } from "@/features/stays/favorites";
 import { FilterChips } from "@/features/stays/filter-chips";
+import { searchOutcome } from "@/features/stays/search-events";
 import { useSearchState } from "@/features/stays/search-state";
 import { countActiveFilters, sortLabels, sortStays } from "@/features/stays/search-stays";
 import { StayRow } from "@/features/stays/stay-row";
 import { useSearchResults } from "@/features/stays/use-search-results";
 import { useThemeColors } from "@/theme";
+
+const NOTHING_REPORTED = "";
 
 export default function SearchScreen() {
   const colors = useThemeColors();
@@ -22,9 +25,20 @@ export default function SearchScreen() {
   const { text, setText, filters, setFilters, sort, searchId, commitText } = useSearchState();
   const { favorites, toggleFavorite } = useFavorites();
 
-  const { status, stays, isRefreshing, retry } = useSearchResults(filters);
+  const { status, stays, isRefreshing, retry, requestKey } = useSearchResults(filters);
   const results = useMemo(() => sortStays(stays, sort), [stays, sort]);
   const activeCount = countActiveFilters(filters);
+
+  // One event per finished attempt. `requestKey` changes with the request and with each retry, so
+  // re-renders, sort changes and favorite toggles never repeat an event. The ref also absorbs
+  // React StrictMode's double effect in development. PostHog failures never block the screen.
+  const reportedKey = useRef(NOTHING_REPORTED);
+  useEffect(() => {
+    const outcome = searchOutcome(status, isRefreshing, filters, stays.length);
+    if (!outcome || reportedKey.current === requestKey) return;
+    reportedKey.current = requestKey;
+    posthog?.capture(outcome.event, outcome.properties);
+  }, [filters, isRefreshing, requestKey, status, stays.length]);
 
   function handleSubmit() {
     Keyboard.dismiss();
