@@ -62,6 +62,8 @@ export const lightColors = {
   onScrim: "#ffffff",
   glassDark: "rgba(0, 0, 0, 0.35)",
   glassDarkBorder: "rgba(255, 255, 255, 0.25)",
+  glassDarker: "rgba(15, 23, 42, 0.82)",
+  tertiaryFixedLow: "#eef1fd",
 } as const;
 
 export type ColorRole = keyof typeof lightColors;
@@ -126,6 +128,8 @@ export const darkColors: ThemeColors = {
   onScrim: "#ffffff",
   glassDark: "rgba(0, 0, 0, 0.35)",
   glassDarkBorder: "rgba(255, 255, 255, 0.25)",
+  glassDarker: "rgba(15, 23, 42, 0.82)",
+  tertiaryFixedLow: "#bffcde",
 };
 
 export function useThemeColors(): ThemeColors {

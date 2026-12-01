@@ -2,6 +2,7 @@
 export const textVariants = {
   displayLg: "type-display-lg",
   displayLgMobile: "type-display-lg-mobile",
+  headline2xl: "type-headline-2xl",
   headlineXl: "type-headline-xl",
   headlineLg: "type-headline-lg",
   headlineMd: "type-headline-md",

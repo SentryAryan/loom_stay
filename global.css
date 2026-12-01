@@ -73,6 +73,8 @@
   --color-on-scrim: var(--on-scrim);
   --color-glass-dark: var(--glass-dark);
   --color-glass-dark-border: var(--glass-dark-border);
+  --color-glass-darker: var(--glass-darker);
+  --color-tertiary-fixed-low: var(--tertiary-fixed-low);
 
   /* Fonts: one file per weight; React Native cannot synthesize weights. */
   --font-jakarta: "PlusJakartaSans_400Regular";
@@ -98,6 +100,7 @@
   --radius-DEFAULT: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
+  --radius-2xl: 20px;
   --radius-xl: 24px;
   --radius-full: 9999px;
 }
@@ -164,6 +167,9 @@
   /* Proposed: frosted dark chip over photos (fill + hairline border), same in both themes. */
   --glass-dark: rgba(0, 0, 0, 0.35);
   --glass-dark-border: rgba(255, 255, 255, 0.25);
+  /* Proposed: photo counter pill, and the icon tile on a tertiary-fixed card. */
+  --glass-darker: rgba(15, 23, 42, 0.82);
+  --tertiary-fixed-low: #eef1fd;
 }
 }
 
@@ -227,6 +233,8 @@
     --on-scrim: #ffffff;
     --glass-dark: rgba(0, 0, 0, 0.35);
     --glass-dark-border: rgba(255, 255, 255, 0.25);
+    --glass-darker: rgba(15, 23, 42, 0.82);
+    --tertiary-fixed-low: #bffcde;
   }
 }
 
@@ -252,6 +260,12 @@
   font-size: 24px;
   line-height: 30px;
   letter-spacing: -0.48px;
+}
+@utility type-headline-2xl {
+  font-family: "PlusJakartaSans_800ExtraBold";
+  font-size: 26px;
+  line-height: 30px;
+  letter-spacing: -0.65px;
 }
 @utility type-headline-lg {
   font-family: "PlusJakartaSans_700Bold";
