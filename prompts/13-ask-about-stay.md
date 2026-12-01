@@ -46,3 +46,5 @@ None expected: guest bubble = `bg-primary-container` + `text-on-primary-containe
 
 ## Result
 Built, then revised after review of PR #20: answers now come from the stay's real Sanity policy text, matching is whole-word, and the screen handles loading, error and not-found. `npx expo lint` clean; `tsc` shows only the existing `global.css` declaration error; `topicsForQuestion` checked in Node (dog gives Pets, check in and rules gives two topics, pool/location/coffee give none). Not run on web, Android or iOS: no `.env.local`, Metro or emulator here.
+
+Final: rebuilt to the supplied light/dark designs (408f2b0, duplicate-key error fixed), then a temporary Appearance switcher was added on Profile (1f920e8). `npx expo lint` and `npx tsc --noEmit` clean. The user tested the chat and switcher on web and Android locally and confirmed they work; iOS not checked.
