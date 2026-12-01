@@ -16,8 +16,8 @@ export function ChatInput({ onSend }: { onSend: (text: string) => void }) {
   }
 
   return (
-    <View className="flex-row items-center gap-md rounded-full bg-surface-container py-xs pl-md pr-xs">
-      <Ionicons name="chatbox-ellipses-outline" size={24} color={colors.onSurface} />
+    <View className="h-13 flex-row items-center gap-md rounded-full bg-surface-container py-xs pl-md pr-xs">
+      <Ionicons name="chatbubble-outline" size={22} color={colors.onSurface} />
       <TextInput
         accessibilityLabel="Ask a question about this stay"
         placeholder="Ask about this stay"
@@ -36,7 +36,7 @@ export function ChatInput({ onSend }: { onSend: (text: string) => void }) {
         onPress={submit}
         className={`size-11 items-center justify-center rounded-full bg-primary-container ${canSend ? "" : "opacity-40"}`}
       >
-        <Ionicons name="send" size={18} color={colors.onPrimaryContainer} />
+        <Ionicons name="send-outline" size={18} color={colors.onPrimaryContainer} />
       </Pressable>
     </View>
   );

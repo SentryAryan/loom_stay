@@ -5,12 +5,21 @@ import type {
 
 export type TopicId = "house_rules" | "check_in_out" | "cancellation" | "pets";
 
+/** A rule line (shown with a check) or a plain paragraph of policy text. */
+export interface CardLine {
+  text: string;
+  bullet: boolean;
+}
+
 export interface AnswerCard {
   /** Topic id, or "not_found" for the notice card. */
   topic: TopicId | "not_found";
   title: string;
-  lines: readonly string[];
+  lines: readonly CardLine[];
+  /** Full source text, kept for the accessibility label. */
   source: string;
+  /** Short source shown in the chip, e.g. "House rules". */
+  sourceName: string;
   /** False for the "nothing listed" and not-found cards, which carry no policy text. */
   answered: boolean;
 }
@@ -59,8 +68,11 @@ export function topicsForQuestion(text: string): TopicId[] {
   ).map((t) => t.id);
 }
 
-function policyLines(policy: Policy): string[] {
-  return [...policy.rules.map((rule) => `• ${rule}`), policy.body];
+function policyLines(policy: Policy): CardLine[] {
+  return [
+    ...policy.rules.map((rule) => ({ text: rule, bullet: true })),
+    { text: policy.body, bullet: false },
+  ];
 }
 
 function fromPolicy(topic: TopicId, policy: Policy): AnswerCard {
@@ -69,6 +81,7 @@ function fromPolicy(topic: TopicId, policy: Policy): AnswerCard {
     title: policy.title,
     lines: policyLines(policy),
     source: `Source: ${policy.title}, Loom Stay policy`,
+    sourceName: policy.title,
     answered: true,
   };
 }
@@ -77,11 +90,9 @@ function missing(topic: TopicId, label: string): AnswerCard {
   return {
     topic,
     title: label,
-    lines: [
-      "This stay has nothing listed for this topic.",
-      "Contact Loom Stay support and they will help.",
-    ],
+    lines: [{ text: "This stay has nothing listed for this topic.", bullet: false }],
     source: "Source: Loom Stay support",
+    sourceName: "Loom Stay support",
     answered: false,
   };
 }
@@ -114,8 +125,9 @@ function answerFor(stay: StayDetails, topic: TopicId): AnswerCard {
       return {
         topic,
         title: label,
-        lines: lines.map((rule) => `• ${rule}`),
+        lines: lines.map((rule) => ({ text: rule, bullet: true })),
         source: `Source: ${rules.title}, Loom Stay policy`,
+        sourceName: rules.title,
         answered: true,
       };
     }
@@ -126,10 +138,13 @@ const NOT_FOUND: AnswerCard = {
   topic: "not_found",
   title: "We couldn't find that",
   lines: [
-    "Nothing in this stay's information or Loom Stay's policies answers that question.",
-    "Contact Loom Stay support and they will help.",
+    {
+      text: "Nothing in this stay's details or Loom Stay's policies answers that question.",
+      bullet: false,
+    },
   ],
   source: "Source: Loom Stay support",
+  sourceName: "Loom Stay support",
   answered: false,
 };
 

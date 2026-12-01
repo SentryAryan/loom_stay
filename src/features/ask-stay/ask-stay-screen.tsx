@@ -42,10 +42,13 @@ export function AskStayScreen({ id }: { id: string }) {
     if (!stay) return;
     const cards = replyFor(stay, topics);
     posthog?.capture("ask_stay_message_sent", { stay_id: id, source, topic_count: topics.length, answered: cards.some((c) => c.answered) });
+    // Ids are taken here, not inside the updater: StrictMode runs updaters twice, which repeated keys.
+    const guestId = nextId.current++;
+    const replyId = nextId.current++;
     setMessages((prev) => [
       ...prev,
-      { id: nextId.current++, from: "guest", text: guestText },
-      { id: nextId.current++, from: "assistant", cards },
+      { id: guestId, from: "guest", text: guestText },
+      { id: replyId, from: "assistant", cards },
     ]);
   }
 
@@ -60,7 +63,7 @@ export function AskStayScreen({ id }: { id: string }) {
       behavior={Platform.OS === "ios" ? "padding" : Platform.OS === "android" ? "height" : undefined}
       className="flex-1 bg-surface"
     >
-      <View className="flex-row items-center gap-md px-5 pb-sm" style={{ paddingTop: insets.top + 12 }}>
+      <View className="flex-row items-center gap-md px-5 pb-3" style={{ paddingTop: insets.top + 12 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
@@ -80,6 +83,7 @@ export function AskStayScreen({ id }: { id: string }) {
           ) : null}
         </View>
       </View>
+      <View className="h-px bg-outline-variant" />
 
       <ScrollView
         ref={scroller}
@@ -117,7 +121,7 @@ export function AskStayScreen({ id }: { id: string }) {
         ) : null}
         {messages.map((m) =>
           m.from === "guest" ? (
-            <View key={m.id} className="max-w-4/5 self-end rounded-2xl bg-primary-container px-md py-sm">
+            <View key={m.id} className="max-w-[80%] self-end rounded-[20px] rounded-br-[6px] bg-primary-container px-md py-3">
               <AppText variant="bodyMd" className="text-on-primary-container">
                 {m.text}
               </AppText>
@@ -133,7 +137,7 @@ export function AskStayScreen({ id }: { id: string }) {
       </ScrollView>
 
       {stay ? <TopicChips onPick={pickTopic} /> : null}
-      <View className="px-5" style={{ paddingBottom: insets.bottom + 12 }}>
+      <View className="px-5 pt-1" style={{ paddingBottom: insets.bottom + 12 }}>
         {stay ? <ChatInput onSend={(text) => send(text, topicsForQuestion(text), "typed")} /> : null}
       </View>
     </KeyboardAvoidingView>
