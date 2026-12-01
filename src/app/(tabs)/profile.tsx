@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { posthog } from "@/config/posthog";
+import { ThemeSwitcher } from "@/features/theme/theme-switcher";
 
 // Placeholder profile: who is signed in and Sign out. The real profile comes with its own feature.
 export default function Profile() {
@@ -41,6 +42,9 @@ export default function Profile() {
           </AppText>
         ) : null}
       </View>
+
+      {/* TEMPORARY: lives here until the full profile page is built. */}
+      <ThemeSwitcher />
 
       {/* TEMPORARY: remove with src/app/design-system.tsx once real screens exist. */}
       <Button title="View design system" variant="secondary" onPress={() => router.push("/design-system")} />

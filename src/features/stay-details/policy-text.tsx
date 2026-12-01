@@ -11,8 +11,8 @@ export function PolicyText({ policy }: { policy: Policy }) {
       <AppText variant="headlineSm" className="text-on-tertiary-fixed">
         {policy.title}
       </AppText>
-      {policy.rules.map((rule) => (
-        <AppText key={rule} variant="bodyMd" className="text-on-tertiary-fixed">
+      {policy.rules.map((rule, i) => (
+        <AppText key={i} variant="bodyMd" className="text-on-tertiary-fixed">
           {"•"} {rule}
         </AppText>
       ))}

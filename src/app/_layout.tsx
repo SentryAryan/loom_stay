@@ -16,13 +16,13 @@ import * as SystemUI from "expo-system-ui";
 import { colorScheme } from "react-native-css";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { PostHogProvider } from "posthog-react-native";
-import { useColorScheme } from "react-native";
 
 import { posthog } from "@/config/posthog";
 import { tokenCache } from "@/features/auth/token-cache";
 import { FavoritesProvider } from "@/features/stays/favorites";
 import { SearchStateProvider } from "@/features/stays/search-state";
 import { FILTER_DETENT, SORT_DETENT } from "@/features/stays/sheet-detents";
+import { useResolvedScheme, useThemePreference } from "@/features/theme/theme-preference";
 import { useThemeColors } from "@/theme";
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
@@ -42,13 +42,15 @@ const sheetOptions = {
 
 export default function RootLayout() {
   const colors = useThemeColors();
-  const systemScheme = useColorScheme();
+  const scheme = useResolvedScheme();
+  const { isLoaded: isThemeLoaded } = useThemePreference();
 
   // The CSS dark media query reads its own copy of the scheme, which can stay
-  // stale on Android. Push the live system scheme into it so classNames match.
+  // stale on Android. Push the scheme on screen (the guest's Appearance choice,
+  // else the system's) into it so classNames match.
   useLayoutEffect(() => {
-    colorScheme.set(systemScheme === "dark" ? "dark" : "light");
-  }, [systemScheme]);
+    colorScheme.set(scheme);
+  }, [scheme]);
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(colors.background);
   }, [colors.background]);
@@ -60,7 +62,8 @@ export default function RootLayout() {
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
   });
-  const isReady = fontsLoaded || fontError != null;
+  // Wait for the saved Appearance choice too, so a forced theme never flashes the system one first.
+  const isReady = (fontsLoaded || fontError != null) && isThemeLoaded;
 
   if (!isReady) return null;
 
@@ -148,6 +151,7 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="design-system" />
         <Stack.Screen name="stay/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="ask/[id]" options={{ headerShown: false }} />
         {/* Bottom sheets opened from the Search tab. Android draws no native header in a sheet. */}
         <Stack.Screen
           name="filters"

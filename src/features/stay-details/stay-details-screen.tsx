@@ -81,7 +81,7 @@ export function StayDetailsScreen({ id, from }: { id: string; from?: string }) {
   const insets = useSafeAreaInsets();
   const { status, stay, retry } = useStayDetails(id);
   const { favorites, toggleFavorite } = useFavorites();
-  const [open, setOpen] = useState<"cancellation" | "house_rules" | null>(null);
+  const [cancellationOpen, setCancellationOpen] = useState(false);
   const [bookMessage, setBookMessage] = useState(false);
 
   // One event per opened stay, even with StrictMode's double effect. No typed text, no personal data.
@@ -151,14 +151,14 @@ export function StayDetailsScreen({ id, from }: { id: string; from?: string }) {
     }
   }
 
-  function toggle(policy: "cancellation" | "house_rules") {
-    const isOpen = open !== policy;
+  function toggleCancellation() {
+    const isOpen = !cancellationOpen;
     posthog?.capture("stay_policy_toggled", {
       stay_id: id,
-      policy,
+      policy: "cancellation",
       is_open: isOpen,
     });
-    setOpen(isOpen ? policy : null);
+    setCancellationOpen(isOpen);
   }
 
   function handleBook() {
@@ -277,27 +277,21 @@ export function StayDetailsScreen({ id, from }: { id: string; from?: string }) {
                       </View>
                     )}
 
-                    {(stay.houseRules || stay.checkInOut) && (
-                      <DisclosureCard
-                        icon="chatbox-ellipses-outline"
-                        tile
-                        title="Ask about policies"
-                        subtitle="Cancellation, house rules, pets, check-in and more."
-                        isOpen={open === "house_rules"}
-                        onToggle={() => toggle("house_rules")}
-                      >
-                        {stay.houseRules && <PolicyText policy={stay.houseRules} />}
-                        {stay.checkInOut && <PolicyText policy={stay.checkInOut} />}
-                      </DisclosureCard>
-                    )}
+                    <DisclosureCard
+                      icon="chatbox-ellipses-outline"
+                      tile
+                      title="Ask about policies"
+                      subtitle="Cancellation, house rules, pets, check-in and more."
+                      onPress={() => router.push({ pathname: "/ask/[id]", params: { id } })}
+                    />
 
                     {stay.cancellation && (
                       <DisclosureCard
                         icon="document-text-outline"
                         title={stay.cancellation.title}
                         subtitle={stay.cancellation.summary}
-                        isOpen={open === "cancellation"}
-                        onToggle={() => toggle("cancellation")}
+                        isOpen={cancellationOpen}
+                        onPress={toggleCancellation}
                       >
                         <PolicyText policy={stay.cancellation} />
                       </DisclosureCard>

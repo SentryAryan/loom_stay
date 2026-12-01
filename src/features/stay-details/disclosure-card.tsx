@@ -11,14 +11,15 @@ interface DisclosureCardProps {
   tile?: boolean;
   title: string;
   subtitle: string;
-  isOpen: boolean;
-  onToggle: () => void;
-  children: ReactNode;
+  /** Set for a card that opens text inline; leave out for a card that navigates (`children` unused). */
+  isOpen?: boolean;
+  onPress: () => void;
+  children?: ReactNode;
 }
 
 // Tinted card that opens its text inline. The header is the only Pressable, and the opened text
 // is a sibling of it, so there is no button inside a button on web.
-export function DisclosureCard({ icon, tile = false, title, subtitle, isOpen, onToggle, children }: DisclosureCardProps) {
+export function DisclosureCard({ icon, tile = false, title, subtitle, isOpen, onPress, children }: DisclosureCardProps) {
   const colors = useThemeColors();
 
   return (
@@ -26,8 +27,8 @@ export function DisclosureCard({ icon, tile = false, title, subtitle, isOpen, on
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${title}. ${subtitle}`}
-        accessibilityState={{ expanded: isOpen }}
-        onPress={onToggle}
+        accessibilityState={isOpen === undefined ? undefined : { expanded: isOpen }}
+        onPress={onPress}
         className="min-h-17 flex-row items-center gap-3.5 py-3 pl-3 pr-4 transition-opacity duration-150 active:opacity-80"
       >
         <View
