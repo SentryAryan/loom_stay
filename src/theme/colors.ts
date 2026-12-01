@@ -1,7 +1,6 @@
 // Mirror of the color variables in global.css, for props that cannot take a
 // className (status bar, icon color, ActivityIndicator). global.css is the
 // source of truth: change it first, then update this file.
-import { useColorScheme } from "react-native";
 
 export const lightColors = {
   surface: "#fbf8ff",
@@ -131,7 +130,3 @@ export const darkColors: ThemeColors = {
   glassDarker: "rgba(15, 23, 42, 0.82)",
   tertiaryFixedLow: "#bffcde",
 };
-
-export function useThemeColors(): ThemeColors {
-  return useColorScheme() === "dark" ? darkColors : lightColors;
-}
