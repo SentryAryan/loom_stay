@@ -11,8 +11,8 @@ export function AnswerCard({ card }: { card: Card }) {
       <AppText variant="headlineSm" className="text-on-tertiary-fixed">
         {card.title}
       </AppText>
-      {card.lines.map((line) => (
-        <AppText key={line} variant="bodyMd" className="text-on-tertiary-fixed">
+      {card.lines.map((line, i) => (
+        <AppText key={i} variant="bodyMd" className="text-on-tertiary-fixed">
           {line}
         </AppText>
       ))}

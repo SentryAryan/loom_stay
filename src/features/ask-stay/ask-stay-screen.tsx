@@ -41,7 +41,7 @@ export function AskStayScreen({ id }: { id: string }) {
   function send(guestText: string, topics: TopicId[], source: "chip" | "typed") {
     if (!stay) return;
     const cards = replyFor(stay, topics);
-    posthog?.capture("ask_stay_message_sent", { stay_id: id, source, topic_count: topics.length, answered: topics.length > 0 });
+    posthog?.capture("ask_stay_message_sent", { stay_id: id, source, topic_count: topics.length, answered: cards.some((c) => c.answered) });
     setMessages((prev) => [
       ...prev,
       { id: nextId.current++, from: "guest", text: guestText },

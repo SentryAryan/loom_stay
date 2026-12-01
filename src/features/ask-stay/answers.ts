@@ -11,6 +11,8 @@ export interface AnswerCard {
   title: string;
   lines: readonly string[];
   source: string;
+  /** False for the "nothing listed" and not-found cards, which carry no policy text. */
+  answered: boolean;
 }
 
 interface Topic {
@@ -29,21 +31,21 @@ export const TOPICS: readonly Topic[] = [
   {
     id: "check_in_out",
     label: "Check-in and out",
-    keywords: ["check in", "checkin", "check out", "checkout", "arrive", "arrival", "key", "keys", "late"],
+    keywords: ["check in", "checkin", "check out", "checkout", "arrive", "arrival", "key", "keys"],
   },
   {
     id: "cancellation",
     label: "Cancellation",
-    keywords: ["cancel", "cancels", "cancelling", "canceling", "cancellation", "refund", "refunds", "change my booking"],
+    keywords: ["cancel", "cancels", "cancelled", "canceled", "cancelling", "canceling", "cancellation", "refund", "refunds", "change my booking"],
   },
   {
     id: "pets",
     label: "Pets",
-    keywords: ["pet", "pets", "dog", "dogs", "cat", "cats", "animal", "animals"],
+    keywords: ["pet", "pets", "dog", "dogs", "puppy", "puppies", "cat", "cats", "kitten", "kittens", "animal", "animals"],
   },
 ];
 
-const PET_WORDS = new Set(["pet", "pets", "dog", "dogs", "cat", "cats", "animal", "animals"]);
+const PET_WORDS = new Set(TOPICS.find((t) => t.id === "pets")?.keywords ?? []);
 
 function words(text: string): string[] {
   return text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
@@ -67,6 +69,7 @@ function fromPolicy(topic: TopicId, policy: Policy): AnswerCard {
     title: policy.title,
     lines: policyLines(policy),
     source: `Source: ${policy.title}, Loom Stay policy`,
+    answered: true,
   };
 }
 
@@ -79,6 +82,7 @@ function missing(topic: TopicId, label: string): AnswerCard {
       "Contact Loom Stay support and they will help.",
     ],
     source: "Source: Loom Stay support",
+    answered: false,
   };
 }
 
@@ -112,6 +116,7 @@ function answerFor(stay: StayDetails, topic: TopicId): AnswerCard {
         title: label,
         lines: lines.map((rule) => `• ${rule}`),
         source: `Source: ${rules.title}, Loom Stay policy`,
+        answered: true,
       };
     }
   }
@@ -125,6 +130,7 @@ const NOT_FOUND: AnswerCard = {
     "Contact Loom Stay support and they will help.",
   ],
   source: "Source: Loom Stay support",
+  answered: false,
 };
 
 /** One card per topic, in the order given; no topics gives the single not-found card. */
