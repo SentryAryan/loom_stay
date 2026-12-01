@@ -123,11 +123,30 @@ export function StayDetailsScreen({ id, from }: { id: string; from?: string }) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: PRICE_BAR_HEIGHT + insets.bottom + 24 }}
       >
-        {stay ? (
-          <Gallery images={stay.images} />
-        ) : (
-          <View style={{ height: HERO_HEIGHT }} className="bg-surface-container-high" />
-        )}
+        <View>
+          {stay ? (
+            <Gallery images={stay.images} />
+          ) : (
+            <View style={{ height: HERO_HEIGHT }} className="bg-surface-container-high" />
+          )}
+          <View
+            pointerEvents="box-none"
+            className="absolute inset-x-5 flex-row items-center justify-between"
+            style={{ top: insets.top + 20 }}
+          >
+            <HeroButton label="Go back" icon="chevron-back" onPress={goBack} />
+            {stay ? (
+              <View className="flex-row gap-2.5">
+                <HeroButton label="Share" icon="share-outline" onPress={() => void handleShare(stay)} />
+                <HeroButton
+                  label={isFavorite ? "Remove from favorites" : "Save to favorites"}
+                  icon={isFavorite ? "heart" : "heart-outline"}
+                  onPress={() => toggleFavorite(id, "details")}
+                />
+              </View>
+            ) : null}
+          </View>
+        </View>
 
         <View className="-mt-6 gap-3.5 rounded-t-xl bg-surface px-5 pt-lg">
           {status === "loading" && <Skeleton />}
@@ -219,24 +238,6 @@ export function StayDetailsScreen({ id, from }: { id: string; from?: string }) {
           ) : null}
         </View>
       </ScrollView>
-
-      <View
-        pointerEvents="box-none"
-        className="absolute inset-x-5 flex-row items-center justify-between"
-        style={{ top: insets.top + 20 }}
-      >
-        <HeroButton label="Go back" icon="chevron-back" onPress={goBack} />
-        {stay ? (
-          <View className="flex-row gap-2.5">
-            <HeroButton label="Share" icon="share-outline" onPress={() => void handleShare(stay)} />
-            <HeroButton
-              label={isFavorite ? "Remove from favorites" : "Save to favorites"}
-              icon={isFavorite ? "heart" : "heart-outline"}
-              onPress={() => toggleFavorite(id, "details")}
-            />
-          </View>
-        ) : null}
-      </View>
 
       {stay ? (
         <>

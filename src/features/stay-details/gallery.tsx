@@ -51,7 +51,7 @@ export function Gallery({ images }: GalleryProps) {
       <View
         pointerEvents="none"
         accessibilityLabel={`Photo ${index + 1} of ${images.length}`}
-        className="absolute bottom-12 right-5 h-8 justify-center rounded-full bg-glass-darker px-3.5"
+        className="absolute bottom-4 right-5 h-8 justify-center rounded-full bg-glass-darker px-3.5"
       >
         <AppText variant="labelMd" numeric className="text-on-scrim">
           {index + 1} / {images.length}
