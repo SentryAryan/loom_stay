@@ -279,7 +279,6 @@ export function StayDetailsScreen({ id, from }: { id: string; from?: string }) {
 
                     <DisclosureCard
                       icon="chatbox-ellipses-outline"
-                      tile
                       title="Ask about policies"
                       subtitle="Cancellation, house rules, pets, check-in and more."
                       onPress={() => router.push({ pathname: "/ask/[id]", params: { id } })}
