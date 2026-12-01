@@ -1,6 +1,6 @@
 # Feature: Property Details
 
-Status: draft
+Status: done
 
 ## Goal
 A guest taps a stay on Home or Search and sees its details screen, built from the design and filled with live Sanity data: photo gallery, title, place, rating, key amenities, cancellation policy and house rules (text word for word, with its source), host, and a price bar. "Book this stay" shows a "coming soon" message. Opening a stay is tracked in PostHog.
@@ -80,4 +80,8 @@ Dark mode follows tokens; the price bar, sheet and cards use the dark values of 
 - Not checkable here (no AVD, no Mac): Android and iOS rendering, share sheet, hero gesture. The PR description carries a paste-ready prompt for the requester's local Claude Code session.
 
 ## Result
-<Added during closeout.>
+The details screen is built and wired to live Sanity data; Home cards and Search rows open it. Files: new `src/app/stay/[id].tsx`, `src/features/stay-details/*` (query and mapping, hook, gallery, disclosure card, policy text, host row, price bar, screen, amenities, `open-stay.ts`), `src/features/stays/favorites.tsx`; changed `_layout.tsx` (route, provider), `home.tsx`, `search.tsx`, `global.css`, `src/theme/*`, `AGENTS.md`.
+
+Verified: `npx expo lint` clean; `npx tsc --noEmit` shows only the pre-existing `global.css` import error; `npx expo export --platform web` bundles; live Sanity query via `toStayDetails` for all 30 stays: every one has host, cancellation, house rules (with rules list) and check-in/out, 13 have pets, 21 Superhosts, an unknown id maps to not found, and the first stay totals 3 x 245 + 90 = 825.
+
+Not verified: rendering on web, Android and iOS. The app needs a Clerk session (no `.env.local` or sign-in here) and there is no AVD or Mac. Differences from the design to check on a device: card titles use weight 600 (design 700), card subtitle is 14 / 20 (design 13 / 18), "total" line and the Book button text use `headlineSm` (design 400 and 17 / 700), host row has no chevron, hero buttons scroll-fixed over the photo, amenity icons are Ionicons not the mock's SVGs, dark mode tertiary-fixed-low `#bffcde` is a guess.

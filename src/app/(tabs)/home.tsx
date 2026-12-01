@@ -10,6 +10,7 @@ import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Logo } from "@/components/logo";
 import { posthog } from "@/config/posthog";
+import { openStay } from "@/features/stay-details/open-stay";
 import { AiSearchBar, type SearchInputInstance } from "@/features/stays/ai-search-bar";
 import { CategoryChips, type CategoryFilter } from "@/features/stays/category-chips";
 import { useEnterAnimation } from "@/features/stays/motion";
@@ -160,7 +161,7 @@ export default function Home() {
               exiting={FadeOut.duration(FILTER_FADE_OUT_MS)}
               layout={isReducedMotion ? undefined : LinearTransition.duration(LIST_REFLOW_MS)}
             >
-              <StayCard stay={stay} />
+              <StayCard stay={stay} onPress={() => openStay(stay.id, "home")} />
             </Animated.View>
           ))}
       </Animated.View>

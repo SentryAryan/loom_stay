@@ -20,6 +20,7 @@ import { useColorScheme } from "react-native";
 
 import { posthog } from "@/config/posthog";
 import { tokenCache } from "@/features/auth/token-cache";
+import { FavoritesProvider } from "@/features/stays/favorites";
 import { SearchStateProvider } from "@/features/stays/search-state";
 import { FILTER_DETENT, SORT_DETENT } from "@/features/stays/sheet-detents";
 import { useThemeColors } from "@/theme";
@@ -66,9 +67,11 @@ export default function RootLayout() {
   const content = (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
       <SearchStateProvider>
-        <PostHogIdentity />
-        <StatusBar style="auto" />
-        <RootNavigator />
+        <FavoritesProvider>
+          <PostHogIdentity />
+          <StatusBar style="auto" />
+          <RootNavigator />
+        </FavoritesProvider>
       </SearchStateProvider>
     </ClerkProvider>
   );
@@ -144,6 +147,7 @@ function RootNavigator() {
       <Stack.Protected guard={!!isSignedIn}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="design-system" />
+        <Stack.Screen name="stay/[id]" options={{ headerShown: false }} />
         {/* Bottom sheets opened from the Search tab. Android draws no native header in a sheet. */}
         <Stack.Screen
           name="filters"

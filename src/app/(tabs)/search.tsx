@@ -1,12 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { ActivityIndicator, FlatList, Keyboard, Pressable, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { posthog } from "@/config/posthog";
+import { openStay } from "@/features/stay-details/open-stay";
+import { useFavorites } from "@/features/stays/favorites";
 import { FilterChips } from "@/features/stays/filter-chips";
 import { useSearchState } from "@/features/stays/search-state";
 import { countActiveFilters, sortLabels, sortStays } from "@/features/stays/search-stays";
@@ -18,7 +20,7 @@ export default function SearchScreen() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const { text, setText, filters, setFilters, sort, searchId, commitText } = useSearchState();
-  const [favorites, setFavorites] = useState<ReadonlySet<string>>(new Set());
+  const { favorites, toggleFavorite } = useFavorites();
 
   const { status, stays, isRefreshing, retry } = useSearchResults(filters);
   const results = useMemo(() => sortStays(stays, sort), [stays, sort]);
@@ -31,17 +33,6 @@ export default function SearchScreen() {
     posthog?.capture("stay_search_submitted", { query_length: query.length, source: "search" });
     posthog?.logger.info("stay search requested", { query_length: query.length, source: "search" });
     commitText();
-  }
-
-  function handleToggleFavorite(id: string) {
-    const isFavorite = favorites.has(id);
-    posthog?.capture("stay_favorite_toggled", { is_favorite: !isFavorite });
-    setFavorites((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   }
 
   return (
@@ -129,8 +120,9 @@ export default function SearchScreen() {
           <StayRow
             stay={item}
             highlightAmenities={filters.amenities}
+            onPress={() => openStay(item.id, "search")}
             isFavorite={favorites.has(item.id)}
-            onToggleFavorite={handleToggleFavorite}
+            onToggleFavorite={(id) => toggleFavorite(id, "search")}
           />
         )}
         ListEmptyComponent={
