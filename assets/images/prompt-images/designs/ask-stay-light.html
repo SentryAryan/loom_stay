@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Loom Stay ask about this stay (light)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<style>
+:root{--surface: #fbf8ff;--surface-dim: #f2d3d3;--surface-bright: #fff8f7;--surface-container-lowest: #ffffff;--surface-container-low: #f8fafc;--surface-container: #f1f5f9;--surface-container-high: #e2e8f0;--surface-container-highest: #fbdbdc;--on-surface: #0f172a;--on-surface-variant: #64748b;--inverse-surface: #303035;--inverse-on-surface: #f2eff6;--outline: #cbd5e1;--outline-variant: #f1f5f9;--surface-tint: #be0038;--primary: #ba0036;--on-primary: #ffffff;--primary-container: #e21e4a;--on-primary-container: #fffbff;--inverse-primary: #ffb2b6;--secondary: #7e5700;--on-secondary: #ffffff;--secondary-container: #feb300;--on-secondary-container: #6a4800;--tertiary: #545c72;--on-tertiary: #ffffff;--tertiary-container: #6c748b;--on-tertiary-container: #fefcff;--error: #ef4444;--on-error: #ffffff;--error-container: #fee2e2;--on-error-container: #93000a;--primary-fixed: #ffdada;--primary-fixed-dim: #ffb2b6;--on-primary-fixed: #40000d;--on-primary-fixed-variant: #920029;--secondary-fixed: #ffdeac;--secondary-fixed-dim: #ffba35;--on-secondary-fixed: #281900;--on-secondary-fixed-variant: #5f4100;--tertiary-fixed: #dae2fd;--tertiary-fixed-dim: #bec6e0;--on-tertiary-fixed: #131b2e;--on-tertiary-fixed-variant: #3f465c;--background: #fbf8ff;--on-background: #1b1b20;--surface-variant: #e4e1e8;--success: #10b981;--success-container: #d1fae5;--warning: #f59e0b;--warning-container: #fef3c7;--info: #3b82f6;--info-container: #dbeafe;--scrim: rgba(15, 23, 42, 0.62);--glass: rgba(255, 255, 255, 0.8);--on-scrim: #ffffff;--glass-dark: rgba(0, 0, 0, 0.35);--glass-dark-border: rgba(255, 255, 255, 0.25);--glass-darker: rgba(15, 23, 42, 0.82);--tertiary-fixed-low: #eef1fd;}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--surface);color:var(--on-surface)}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.screen{position:relative;width:390px;height:844px;overflow:hidden;background:var(--surface);display:flex;flex-direction:column}
+.status{height:47px;padding:14px 28px 0;display:flex;justify-content:space-between;font-weight:700;font-size:15px}
+.head{display:flex;align-items:center;gap:16px;padding:12px 20px}
+.back{width:44px;height:44px;border-radius:9999px;background:var(--surface-container);display:flex;align-items:center;justify-content:center}
+.head h1{font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.17px}
+.head p{font-size:12px;line-height:16px;color:var(--on-surface-variant);margin-top:2px}
+.rule{height:1px;background:var(--outline-variant)}
+.chat{flex:1;overflow:hidden;padding:20px 20px 8px;display:flex;flex-direction:column;justify-content:flex-end;gap:16px}
+.guest{align-self:flex-end;max-width:80%;background:var(--primary-container);color:var(--on-primary-container);padding:12px 16px;border-radius:20px 20px 6px 20px;font-size:14px;line-height:20px}
+.reply{display:flex;flex-direction:column;gap:8px}
+.label{font-size:11px;line-height:14px;font-weight:700;letter-spacing:.22px;color:var(--on-surface-variant);display:flex;align-items:center;gap:6px;padding-left:4px}
+.dot{width:6px;height:6px;border-radius:9999px;background:var(--primary-container)}
+.card{background:var(--tertiary-fixed);color:var(--on-tertiary-fixed);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card .top{display:flex;align-items:center;gap:12px}
+.tile{width:36px;height:36px;border-radius:12px;background:var(--tertiary-fixed-low);display:flex;align-items:center;justify-content:center}
+.card h2{font-size:15px;line-height:20px;font-weight:600;letter-spacing:-.075px}
+.lines{display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:20px}
+.lines div{display:flex;gap:10px;align-items:flex-start}
+.lines svg{width:16px;height:16px;margin-top:2px;stroke-width:2.2;color:var(--on-tertiary-fixed-variant)}
+.src{margin-left:auto;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:9999px;background:var(--tertiary-fixed-low);color:var(--on-tertiary-fixed-variant);font-size:11px;line-height:14px;font-weight:700;letter-spacing:.22px}
+.src svg{width:14px;height:14px}
+.notice{background:var(--surface-container);border:1px solid var(--outline-variant);border-radius:20px;padding:16px;display:flex;gap:12px;align-items:flex-start}
+.notice .tile{background:var(--surface-container-high);color:var(--on-surface-variant)}
+.notice h2{font-size:15px;line-height:20px;font-weight:600}
+.notice p{font-size:14px;line-height:20px;color:var(--on-surface-variant);margin-top:4px}
+.notice .btn{margin-top:12px;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:9999px;background:var(--surface-container-lowest);border:1px solid var(--outline);font-size:13px;font-weight:600;letter-spacing:.13px}
+.chips{display:flex;gap:8px;padding:8px 20px;overflow:hidden;border-top:1px solid var(--outline-variant)}
+.chip{flex-shrink:0;height:44px;padding:0 16px;border-radius:9999px;background:var(--surface-container);border:1px solid var(--outline-variant);display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.chip svg{width:18px;height:18px;color:var(--on-surface-variant)}
+.inputbar{padding:4px 20px 34px}
+.input{display:flex;align-items:center;gap:12px;background:var(--surface-container);border-radius:9999px;padding:4px 4px 4px 16px;height:52px}
+.input .ph{flex:1;font-size:14px;color:var(--on-surface-variant)}
+.send{width:44px;height:44px;border-radius:9999px;background:var(--primary-container);color:var(--on-primary-container);display:flex;align-items:center;justify-content:center;opacity:.4}
+.home{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:9999px;background:var(--on-surface);opacity:.9}
+</style></head><body>
+<div class="screen">
+<div class="status"><span>9:41</span><span>●●● ▮</span></div>
+<div class="head"><div class="back"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></div>
+<div><h1>Ask about this stay</h1><p>Lakeside A-Frame Cabin</p></div></div>
+<div class="rule"></div>
+<div class="chat">
+<div class="guest">Can I bring my dog, and what time is check-in?</div>
+<div class="reply">
+<div class="card"><div class="top"><div class="tile"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="10" r="1.6"/><circle cx="10" cy="6" r="1.6"/><circle cx="14" cy="6" r="1.6"/><circle cx="18" cy="10" r="1.6"/><path d="M12 11c-3 0-5 2.5-5 5 0 1.7 1.3 2.5 3 2.5 1 0 1.4-.5 2-.5s1 .5 2 .5c1.7 0 3-.8 3-2.5 0-2.5-2-5-5-5z"/></svg></div><h2>Pets</h2><div class="src"><svg class="i" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>House rules</div></div>
+<div class="lines"><div><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Pets allowed</div></div>
+</div>
+<div class="card"><div class="top"><div class="tile"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></div><h2>Check-in and out</h2><div class="src"><svg class="i" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>House rules</div></div>
+<div class="lines"><div><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Check-in after 4:00 PM</div><div><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Checkout before 11:00 AM</div></div>
+</div>
+</div>
+<div class="guest">Do you have a pool?</div>
+<div class="notice"><div class="tile"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg></div>
+<div><h2>We couldn't find that</h2><p>Nothing in this stay's details or Loom Stay's policies answers that question.</p><span class="btn"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 6h16v10H8l-4 4z"/></svg>Contact support</span></div></div>
+</div>
+<div class="chips"><div class="chip"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Cancellation</div><div class="chip"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Check-in and out</div><div class="chip">House rules</div><div class="chip">Pets</div></div>
+<div class="inputbar"><div class="input"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="ph">Ask about this stay</span><div class="send"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 12l16-8-6 16-3-7z"/></svg></div></div></div>
+<div class="home"></div>
+</div></body></html>
