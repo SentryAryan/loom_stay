@@ -49,7 +49,7 @@ All values from `property-details.dc.html`; 390pt frame; `1pt = 1px`.
 | Price | 26 / 800 "$289" + 15 / 400 "/ night"; total 15 / 20 #64748b | `type-headline-2xl` numeric + `bodyMd` for "/ night"; total line `headlineSm` color `text-on-surface-variant` (15 / 20; weight 600 vs design 400, listed difference) |
 | Book button | flex-grow, max 190, h60, full radius, bg #e21e4a, text 17 / 700 | `Button size="lg"` with `className="h-15 max-w-47.5 flex-1"`; `bg-primary-container`, `headlineMd` |
 
-\* Radius 20 has no token (`radius-lg` 16, `radius-xl` 24). **Proposed**: use `rounded-lg` (16)?  The design says 20; add token `--radius-card: 20px`. Decision for review: add `--radius-2xl: 20px`.
+Radius 20 has no token (`radius-lg` 16, `radius-xl` 24), so `--radius-2xl: 20px` is proposed.
 
 Proposed new tokens (to add to `global.css` and `src/theme/colors.ts` where it mirrors colors): `--color-glass-darker`, `--color-tertiary-fixed-low` (light `#eef1fd`; dark: same ratio over the dark `tertiary-fixed`, picked on device), `--radius-2xl: 20px`, `type-headline-2xl`. Where an existing text style is close but not exact (card subtitle 13 / 18, "$867 total" weight 400, card title weight 700) I reuse the existing style and list the difference at close-out instead of adding more styles. All values are read from the HTML; none are estimated from the PNG.
 
