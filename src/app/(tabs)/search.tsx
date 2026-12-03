@@ -14,6 +14,7 @@ import { searchOutcome } from "@/features/stays/search-events";
 import { useSearchState } from "@/features/stays/search-state";
 import { countActiveFilters, sortLabels, sortStays } from "@/features/stays/search-stays";
 import { StayRow } from "@/features/stays/stay-row";
+import { UnderstandingPanel } from "@/features/stays/understanding-panel";
 import { useSearchResults } from "@/features/stays/use-search-results";
 import { useThemeColors } from "@/theme";
 
@@ -22,7 +23,8 @@ const NOTHING_REPORTED = "";
 export default function SearchScreen() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
-  const { text, setText, filters, setFilters, sort, searchId, commitText } = useSearchState();
+  const { text, setText, filters, setFilters, isUnderstanding, cancelUnderstanding, sort, searchId, commitText } =
+    useSearchState();
   const { favorites, toggleFavorite } = useFavorites();
 
   const { status, stays, isRefreshing, retry, requestKey } = useSearchResults(filters);
@@ -101,7 +103,9 @@ export default function SearchScreen() {
 
       <View className="flex-row items-center justify-between px-5 pb-sm pt-lg">
         <AppText variant="bodyLg" numeric className="text-on-surface-variant" accessibilityLiveRegion="polite">
-          {status === "loading" || isRefreshing
+          {isUnderstanding
+            ? "Reading your search…"
+            : status === "loading" || isRefreshing
             ? "Searching…"
             : status === "error"
               ? "Search unavailable"
@@ -122,6 +126,9 @@ export default function SearchScreen() {
         </Pressable>
       </View>
 
+      {isUnderstanding ? (
+        <UnderstandingPanel onCancel={cancelUnderstanding} />
+      ) : (
       <FlatList
         data={results}
         keyExtractor={(stay) => stay.id}
@@ -168,6 +175,7 @@ export default function SearchScreen() {
           )
         }
       />
+      )}
     </View>
   );
 }

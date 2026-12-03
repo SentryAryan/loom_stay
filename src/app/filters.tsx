@@ -119,7 +119,10 @@ export default function Filters() {
           title="Clear all"
           variant="ghost"
           disabled={activeCount === 0}
-          onPress={() => setFilters(withMaxPrice({ ...filters, amenities: [], categories: [] }, null))}
+          onPress={() => setFilters(withMaxPrice(
+              { ...filters, amenities: [], categories: [], excludedAmenities: [], excludedCategories: [] },
+              null,
+            ))}
         />
         <Button
           title={!hasCount ? "Show stays" : resultCount === 1 ? "Show 1 stay" : `Show ${resultCount} stays`}
