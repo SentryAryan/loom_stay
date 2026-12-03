@@ -4,6 +4,8 @@ import {
   withAmenity,
   withCategory,
   withMaxPrice,
+  withoutExcludedAmenity,
+  withoutExcludedCategory,
   type ParsedQuery,
 } from "./search-stays";
 import { amenityLabels, categoryLabels, type AmenityId, type StayCategory } from "./stays";
@@ -50,8 +52,24 @@ function buildChips(parsed: ParsedQuery): Chip[] {
     };
   });
 
+  // "No Pets", "No City": always on while present; tapping one removes it.
+  const excludedChips: Chip[] = [
+    ...parsed.excludedAmenities.map<Chip>((id) => ({
+      key: `no-amenity-${id}`,
+      label: `No ${amenityLabels[id]}`,
+      isActive: true,
+      toggle: () => withoutExcludedAmenity(parsed, id),
+    })),
+    ...parsed.excludedCategories.map<Chip>((id) => ({
+      key: `no-category-${id}`,
+      label: `No ${categoryLabels[id]}`,
+      isActive: true,
+      toggle: () => withoutExcludedCategory(parsed, id),
+    })),
+  ];
+
   // What the guest asked for first, then the suggestions they can add.
-  const all = [...categoryChips, priceChip, ...amenityChips];
+  const all = [...excludedChips, ...categoryChips, priceChip, ...amenityChips];
   return [...all.filter((chip) => chip.isActive), ...all.filter((chip) => !chip.isActive)];
 }
 

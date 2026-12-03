@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAuth } from "@clerk/expo";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { SANITY_SEARCH_URL } from "./sanity-config";
+import { apiUrl } from "./api-url";
 import { toStays, type SanityStay } from "./sanity-stay";
 import { buildSearchRequest, type SearchRequest } from "./search-query";
 import type { ParsedQuery } from "./search-stays";
 import type { Stay } from "./stays";
 
-const REQUEST_TIMEOUT_MS = 10_000;
+// Covers the route's own 15s Sanity limit plus the hop. This is the stay search, not the model call.
+const REQUEST_TIMEOUT_MS = 20_000;
 const MAX_CACHED_SEARCHES = 20;
 
 export interface SearchResultsState {
@@ -23,14 +25,24 @@ export interface SearchResultsState {
   requestKey: string;
 }
 
-async function fetchSearch(request: SearchRequest, signal: AbortSignal): Promise<readonly Stay[]> {
-  const res = await fetch(SANITY_SEARCH_URL, {
+// The search goes through our own API route: it checks the Clerk session, validates the params and
+// runs the GROQ query, which only the server knows. The app sends the params, never a query.
+async function fetchSearch(
+  request: SearchRequest,
+  signal: AbortSignal,
+  getToken: () => Promise<string | null>,
+): Promise<readonly Stay[]> {
+  const url = apiUrl("/api/search-stays");
+  if (!url) throw new Error("No API origin configured");
+  const token = await getToken();
+  if (!token) throw new Error("Not signed in");
+  const res = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(request),
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ params: request.params }),
     signal,
   });
-  if (!res.ok) throw new Error(`Sanity responded ${res.status}`);
+  if (!res.ok) throw new Error(`Search responded ${res.status}`);
   const body = (await res.json()) as { result?: SanityStay[] };
   return toStays(body.result ?? []);
 }
@@ -54,8 +66,14 @@ interface Settled {
 const NOTHING_YET: Settled = { key: "", status: "none", stays: [] };
 
 export function useSearchResults(parsed: ParsedQuery): SearchResultsState {
+  const { getToken } = useAuth();
+  // The effect reads the latest getToken without re-running when Clerk hands out a new function.
+  const getTokenRef = useRef(getToken);
+  useEffect(() => {
+    getTokenRef.current = getToken;
+  }, [getToken]);
   const request = useMemo(() => buildSearchRequest(parsed), [parsed]);
-  const key = JSON.stringify(request);
+  const key = JSON.stringify(request.params);
   const [settled, setSettled] = useState<Settled>(NOTHING_YET);
   const [attempt, setAttempt] = useState(0);
   const requestKey = `${key}#${attempt}`;
@@ -67,7 +85,9 @@ export function useSearchResults(parsed: ParsedQuery): SearchResultsState {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     const cachedStays = cache.get(key);
-    (cachedStays ? Promise.resolve(cachedStays) : fetchSearch(request, controller.signal))
+    (cachedStays
+      ? Promise.resolve(cachedStays)
+      : fetchSearch(request, controller.signal, () => getTokenRef.current()))
       .then((stays) => {
         remember(key, stays);
         if (isActive) setSettled({ key, status: stays.length ? "ready" : "empty", stays });
