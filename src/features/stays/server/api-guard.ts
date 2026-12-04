@@ -3,7 +3,7 @@ import { verifyToken } from "@clerk/backend";
 // Server only. Every API route starts with requireSignedIn, then enforceRateLimit, and answers
 // errors with errorResponse: a short code and a status, never model text, query text or a stack.
 
-export type ApiErrorStatus = 400 | 401 | 429 | 502 | 503;
+export type ApiErrorStatus = 400 | 401 | 403 | 429 | 502 | 503;
 
 export class ApiError extends Error {
   readonly status: ApiErrorStatus;
@@ -16,6 +16,11 @@ export class ApiError extends Error {
 
 /** Checks the Clerk session token and returns the user id. */
 export async function requireSignedIn(request: Request): Promise<string> {
+  return (await requireSession(request)).userId;
+}
+
+/** Same check, also returning the session id (the `sid` claim) for routes that look at the session. */
+export async function requireSession(request: Request): Promise<{ userId: string; sessionId: string | null }> {
   const header = request.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
   const secretKey = process.env.CLERK_SECRET_KEY;
@@ -26,13 +31,15 @@ export async function requireSignedIn(request: Request): Promise<string> {
   // the Clerk package cannot silently let an unreadable result through.
   const verified = (await verifyToken(token, { secretKey }).catch(() => null)) as unknown as {
     sub?: unknown;
-    data?: { sub?: unknown };
+    sid?: unknown;
+    data?: { sub?: unknown; sid?: unknown };
     errors?: unknown;
   } | null;
   if (!verified || verified.errors) throw new ApiError(401, "unauthorized");
   const subject = verified.data?.sub ?? verified.sub;
   if (typeof subject !== "string" || !subject) throw new ApiError(401, "unauthorized");
-  return subject;
+  const sid = verified.data?.sid ?? verified.sid;
+  return { userId: subject, sessionId: typeof sid === "string" ? sid : null };
 }
 
 // Per server instance and best effort (a serverless host may run several instances), so it stops
