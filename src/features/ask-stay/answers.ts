@@ -12,10 +12,12 @@ export interface CardLine {
 }
 
 export interface AnswerCard {
-  /** Topic id, or "not_found" for the notice card. */
-  topic: TopicId | "not_found";
+  /** Topic id, "policy" for a Knowledge Base entry, or "not_found" for the notice card. */
+  topic: TopicId | "policy" | "not_found";
   title: string;
   lines: readonly CardLine[];
+  /** Knowledge Base entry text as Markdown (policy cards only); shown instead of `lines`. */
+  markdown?: string;
   /** Full source text, kept for the accessibility label. */
   source: string;
   /** Short source shown in the chip, e.g. "House rules". */

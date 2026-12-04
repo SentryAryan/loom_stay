@@ -1,7 +1,8 @@
+import { useAuth } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "@/components/app-text";
@@ -11,11 +12,23 @@ import { useStayDetails } from "@/features/stay-details/use-stay-details";
 import { useThemeColors } from "@/theme";
 
 import { AnswerCard } from "./answer-card";
+import { askPolicies, type PolicyOutcome } from "./ask-policies-client";
 import { ChatInput } from "./chat-input";
 import { replyFor, TOPICS, topicsForQuestion, type AnswerCard as Card, type TopicId } from "./answers";
 import { TopicChips } from "./topic-chips";
 
-type Message = { id: number; from: "guest"; text: string } | { id: number; from: "assistant"; cards: Card[] };
+type Message =
+  | { id: number; from: "guest"; text: string }
+  | { id: number; from: "assistant"; cards: Card[] }
+  | { id: number; from: "assistant"; pending: true };
+
+// Coarse buckets so the event never carries an exact timing.
+function latencyBucket(ms: number): string {
+  if (ms < 5_000) return "under_5s";
+  if (ms < 15_000) return "5_to_15s";
+  if (ms < 60_000) return "15_to_60s";
+  return "over_60s";
+}
 
 function goBack(id: string) {
   if (router.canGoBack()) router.back();
@@ -26,9 +39,17 @@ export function AskStayScreen({ id }: { id: string }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const { status, stay, retry } = useStayDetails(id);
+  const { getToken } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
   const nextId = useRef(1);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  // One controller per pending question, so "Cut the search short" ends only that one.
+  const pending = useRef(new Map<number, AbortController>());
+
+  useEffect(() => {
+    const controllers = pending.current;
+    return () => controllers.forEach((controller) => controller.abort());
+  }, []);
 
   // One event per opened chat, even with StrictMode's double effect.
   const reportedOpen = useRef(false);
@@ -50,6 +71,45 @@ export function AskStayScreen({ id }: { id: string }) {
       { id: guestId, from: "guest", text: guestText },
       { id: replyId, from: "assistant", cards },
     ]);
+  }
+
+  function settle(replyId: number, cards: Card[]) {
+    setMessages((prev) => prev.map((m) => (m.id === replyId ? { id: replyId, from: "assistant", cards } : m)));
+  }
+
+  // A typed question goes to the policies route; chips never do. Any failure uses keyword matching.
+  async function askTyped(guestText: string) {
+    if (!stay) return;
+    const guestId = nextId.current++;
+    const replyId = nextId.current++;
+    const controller = new AbortController();
+    pending.current.set(replyId, controller);
+    setMessages((prev) => [
+      ...prev,
+      { id: guestId, from: "guest", text: guestText },
+      { id: replyId, from: "assistant", pending: true },
+    ]);
+
+    const startedAt = Date.now();
+    const result = await askPolicies(guestText, getToken, controller.signal);
+    pending.current.delete(replyId);
+    // The screen was left: nothing to update.
+    if (controller.signal.aborted && result.outcome !== "fallback_cancelled") return;
+
+    const cards =
+      result.outcome === "kb_answered"
+        ? result.cards
+        : result.outcome === "kb_no_match"
+          ? replyFor(stay, [])
+          : replyFor(stay, topicsForQuestion(guestText));
+    const outcome: PolicyOutcome = result.outcome;
+    posthog?.capture("ask_stay_policies_resolved", {
+      stay_id: id,
+      outcome,
+      entry_count: result.outcome === "kb_answered" ? result.cards.length : 0,
+      latency: latencyBucket(Date.now() - startedAt),
+    });
+    settle(replyId, cards);
   }
 
   function pickTopic(topic: TopicId) {
@@ -120,7 +180,21 @@ export function AskStayScreen({ id }: { id: string }) {
           </View>
         ) : null}
         {messages.map((m) =>
-          m.from === "guest" ? (
+          "pending" in m ? (
+            <View key={m.id} accessibilityLiveRegion="polite" className="gap-md rounded-2xl bg-surface-container p-md">
+              <View className="flex-row items-center gap-md">
+                <ActivityIndicator color={colors.onSurfaceVariant} accessibilityLabel="Looking through our policies" />
+                <AppText variant="bodyMd" className="flex-1 text-on-surface-variant">
+                  Looking through our policies…
+                </AppText>
+              </View>
+              <Button
+                title="Cut the search short"
+                variant="secondary"
+                onPress={() => pending.current.get(m.id)?.abort()}
+              />
+            </View>
+          ) : m.from === "guest" ? (
             <View key={m.id} className="max-w-[80%] self-end rounded-[20px] rounded-br-[6px] bg-primary-container px-md py-3">
               <AppText variant="bodyMd" className="text-on-primary-container">
                 {m.text}
@@ -128,8 +202,9 @@ export function AskStayScreen({ id }: { id: string }) {
             </View>
           ) : (
             <View key={m.id} accessibilityLiveRegion="polite" className="gap-sm">
-              {m.cards.map((card) => (
-                <AnswerCard key={card.topic} card={card} />
+              {m.cards.map((card, i) => (
+                // Two Knowledge Base entries share the topic "policy", so the position is part of the key.
+                <AnswerCard key={`${card.topic}-${i}`} card={card} />
               ))}
             </View>
           ),
@@ -138,7 +213,7 @@ export function AskStayScreen({ id }: { id: string }) {
 
       {stay ? <TopicChips onPick={pickTopic} /> : null}
       <View className="px-5 pt-1" style={{ paddingBottom: insets.bottom + 12 }}>
-        {stay ? <ChatInput onSend={(text) => send(text, topicsForQuestion(text), "typed")} /> : null}
+        {stay ? <ChatInput onSend={(text) => void askTyped(text)} /> : null}
       </View>
     </KeyboardAvoidingView>
   );
