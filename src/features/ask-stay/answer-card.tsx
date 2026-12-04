@@ -5,6 +5,7 @@ import { AppText } from "@/components/app-text";
 import { useThemeColors } from "@/theme";
 
 import type { AnswerCard as Card } from "./answers";
+import { PolicyMarkdown } from "./policy-markdown";
 import { TOPIC_ICONS } from "./topic-icons";
 
 // One topic's answer: its text word for word, with the source in a chip beside the title.
@@ -30,24 +31,28 @@ export function AnswerCard({ card }: { card: Card }) {
           </AppText>
         </View>
       </View>
-      <View className="gap-sm">
-        {card.lines.map((line, i) =>
-          line.bullet ? (
-            <View key={i} className="flex-row items-start gap-2.5">
-              <View className="mt-0.5">
-                <Ionicons name="checkmark" size={16} color={colors.onTertiaryFixedVariant} />
+      {card.markdown !== undefined ? (
+        <PolicyMarkdown markdown={card.markdown} />
+      ) : (
+        <View className="gap-sm">
+          {card.lines.map((line, i) =>
+            line.bullet ? (
+              <View key={i} className="flex-row items-start gap-2.5">
+                <View className="mt-0.5">
+                  <Ionicons name="checkmark" size={16} color={colors.onTertiaryFixedVariant} />
+                </View>
+                <AppText variant="bodyMd" className="flex-1 text-on-tertiary-fixed">
+                  {line.text}
+                </AppText>
               </View>
-              <AppText variant="bodyMd" className="flex-1 text-on-tertiary-fixed">
+            ) : (
+              <AppText key={i} variant="bodyMd" className="text-on-tertiary-fixed">
                 {line.text}
               </AppText>
-            </View>
-          ) : (
-            <AppText key={i} variant="bodyMd" className="text-on-tertiary-fixed">
-              {line.text}
-            </AppText>
-          ),
-        )}
-      </View>
+            ),
+          )}
+        </View>
+      )}
     </View>
   ) : (
     <View className="flex-row items-start gap-md rounded-2xl border border-outline-variant bg-surface-container p-md">

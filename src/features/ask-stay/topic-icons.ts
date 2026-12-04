@@ -10,5 +10,6 @@ export const TOPIC_ICONS: Record<AnswerCard["topic"], IconName> = {
   check_in_out: "time-outline",
   cancellation: "close-circle-outline",
   pets: "paw",
+  policy: "document-text-outline",
   not_found: "information-circle-outline",
 };
