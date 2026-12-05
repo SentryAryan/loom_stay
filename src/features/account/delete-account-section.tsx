@@ -31,7 +31,8 @@ export function DeleteAccountSection() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const needsPassword = !!user?.passwordEnabled;
+  // Google accounts prove themselves with a recent sign-in instead (checked on the server).
+  const needsPassword = !!user?.passwordEnabled && (user.externalAccounts?.length ?? 0) === 0;
   const canSubmit = isDeleteConfirmed(typed) && (!needsPassword || password !== "");
 
   function close() {
