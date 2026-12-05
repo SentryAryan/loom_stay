@@ -59,3 +59,12 @@ test("only a session started in the last 10 minutes counts as recent", () => {
   assert.equal(isRecentSession(now - 11 * 60_000, now), false);
   assert.equal(isRecentSession(now + 60_000, now), true);
 });
+
+test("delete proof: password accounts type it, Google accounts use a recent sign-in", async () => {
+  const { chooseDeleteProof } = await import("../src/features/account/server/delete-account-rules.ts");
+  assert.equal(chooseDeleteProof({ passwordEnabled: true, hasExternalAccount: false, password: "pw" }), "password");
+  assert.equal(chooseDeleteProof({ passwordEnabled: true, hasExternalAccount: false }), "password_required");
+  assert.equal(chooseDeleteProof({ passwordEnabled: true, hasExternalAccount: true }), "recent_session");
+  assert.equal(chooseDeleteProof({ passwordEnabled: false, hasExternalAccount: true }), "recent_session");
+  assert.equal(chooseDeleteProof({ passwordEnabled: false, hasExternalAccount: false }), "recent_session");
+});
