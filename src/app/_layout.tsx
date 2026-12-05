@@ -9,7 +9,7 @@ import {
   PlusJakartaSans_800ExtraBold,
   useFonts,
 } from "@expo-google-fonts/plus-jakarta-sans";
-import { Stack, usePathname } from "expo-router";
+import { Stack, router, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
@@ -18,6 +18,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { PostHogProvider } from "posthog-react-native";
 
 import { posthog } from "@/config/posthog";
+import { isDeleteResumePending } from "@/features/account/resume-delete";
 import { tokenCache } from "@/features/auth/token-cache";
 import { FavoritesProvider } from "@/features/stays/favorites";
 import { SearchStateProvider } from "@/features/stays/search-state";
@@ -131,6 +132,11 @@ function RootNavigator() {
   useEffect(() => {
     if (isLoaded) void SplashScreen.hideAsync();
   }, [isLoaded]);
+
+  // Back to Delete account after a fresh sign-in started from that section.
+  useEffect(() => {
+    if (isLoaded && isSignedIn && isDeleteResumePending()) router.replace("/account/personal-info");
+  }, [isLoaded, isSignedIn]);
 
   if (!isLoaded) return null;
 

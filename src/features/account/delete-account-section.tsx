@@ -1,5 +1,5 @@
 import { useAuth, useClerk, useUser } from "@clerk/expo";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { AppText } from "@/components/app-text";
@@ -8,13 +8,14 @@ import { TextField } from "@/components/text-field";
 import { posthog } from "@/config/posthog";
 import { PasswordField } from "@/features/auth/password-field";
 
+import { clearDeleteResume, isDeleteResumePending, markDeleteResume } from "./resume-delete";
 import { requestAccountDeletion, type DeleteResult } from "./delete-account-client";
 import { DELETE_CONFIRM_WORD, isDeleteConfirmed } from "./profile-helpers";
 
 const MESSAGES: Record<Exclude<DeleteResult, "deleted">, string> = {
   password_required: "Enter your password to delete your account.",
   wrong_password: "That password is not right. Try again.",
-  recent_sign_in_required: "For your safety, sign out and sign back in, then delete your account within 10 minutes.",
+  recent_sign_in_required: "For your safety, confirm it is you by signing in with Google again, then delete your account.",
   rate_limited: "Too many attempts. Wait a while and try again.",
   failed: "We could not delete your account. Nothing was changed. Try again.",
 };
@@ -25,7 +26,7 @@ export function DeleteAccountSection() {
   const { user } = useUser();
   const { getToken } = useAuth();
   const { signOut } = useClerk();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(() => isDeleteResumePending());
   const [typed, setTyped] = useState("");
   const [password, setPassword] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -35,11 +36,25 @@ export function DeleteAccountSection() {
   const needsPassword = !!user?.passwordEnabled && (user.externalAccounts?.length ?? 0) === 0;
   const canSubmit = isDeleteConfirmed(typed) && (!needsPassword || password !== "");
 
+  // Arrived here again after the fresh sign-in: the section is already open.
+  useEffect(() => {
+    clearDeleteResume();
+  }, []);
+
   function close() {
     setIsOpen(false);
     setTyped("");
     setPassword("");
     setError(null);
+  }
+
+  // Clerk allows one session at a time, so a fresh sign-in means signing out first. The flag brings
+  // the guest back to this section afterwards; the Google button is on the screen they land on.
+  async function handleSignInAgain() {
+    markDeleteResume();
+    posthog?.capture("account_delete_resign_in_started");
+    posthog?.reset();
+    await signOut().catch(() => undefined);
   }
 
   async function handleDelete() {
@@ -85,6 +100,9 @@ export function DeleteAccountSection() {
             <AppText variant="bodyMd" accessibilityLiveRegion="polite" className="text-error">
               {error}
             </AppText>
+          ) : null}
+          {error === MESSAGES.recent_sign_in_required ? (
+            <Button title="Sign in again with Google" variant="primary" onPress={handleSignInAgain} />
           ) : null}
           <Button title="Delete my account" variant="secondary" loading={isDeleting} disabled={!canSubmit} onPress={handleDelete} />
           <Button title="Cancel" variant="ghost" disabled={isDeleting} onPress={close} />
