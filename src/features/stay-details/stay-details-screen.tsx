@@ -20,7 +20,6 @@ import { PRICE_BAR_HEIGHT, PriceBar } from "./price-bar";
 import type { StayDetails } from "./sanity-stay-details";
 import { useStayDetails } from "./use-stay-details";
 
-const BOOK_MESSAGE_MS = 3000;
 const SWIPE_DISTANCE = 40;
 const PAN_SLOP = 12;
 const SHEET_OVERLAP = 24;
@@ -82,7 +81,6 @@ export function StayDetailsScreen({ id, from }: { id: string; from?: string }) {
   const { status, stay, retry } = useStayDetails(id);
   const { favorites, toggleFavorite } = useFavorites();
   const [cancellationOpen, setCancellationOpen] = useState(false);
-  const [bookMessage, setBookMessage] = useState(false);
 
   // One event per opened stay, even with StrictMode's double effect. No typed text, no personal data.
   const reportedOpen = useRef<string | null>(null);
@@ -104,12 +102,6 @@ export function StayDetailsScreen({ id, from }: { id: string; from?: string }) {
       });
     }
   }, [from, id, stay, status]);
-
-  useEffect(() => {
-    if (!bookMessage) return;
-    const timer = setTimeout(() => setBookMessage(false), BOOK_MESSAGE_MS);
-    return () => clearTimeout(timer);
-  }, [bookMessage]);
 
   const isFavorite = favorites.has(id);
 
@@ -163,7 +155,7 @@ export function StayDetailsScreen({ id, from }: { id: string; from?: string }) {
 
   function handleBook() {
     posthog?.capture("stay_book_tapped", { stay_id: id });
-    setBookMessage(true);
+    router.push({ pathname: "/book/[id]", params: { id, from: "details" } });
   }
 
   const amenityItems = (stay?.amenityIds ?? [])
@@ -340,27 +332,7 @@ export function StayDetailsScreen({ id, from }: { id: string; from?: string }) {
       ) : null}
 
       {stay ? (
-        <>
-          {bookMessage && (
-            <View
-              accessibilityLiveRegion="polite"
-              className="absolute inset-x-5 items-center"
-              style={{ bottom: PRICE_BAR_HEIGHT + insets.bottom + 12 }}
-            >
-              <View className="rounded-full bg-inverse-surface px-5 py-3">
-                <AppText variant="headlineSm" className="text-inverse-on-surface">
-                  Booking is coming soon
-                </AppText>
-              </View>
-            </View>
-          )}
-          <PriceBar
-            pricePerNight={stay.pricePerNight}
-            total={stay.total}
-            minNights={stay.minNights}
-            onBook={handleBook}
-          />
-        </>
+        <PriceBar pricePerNight={stay.pricePerNight} total={stay.total} minNights={stay.minNights} onBook={handleBook} />
       ) : null}
     </GestureHandlerRootView>
   );

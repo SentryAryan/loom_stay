@@ -64,6 +64,8 @@ export interface StayDetails {
   reviewCount: number;
   pricePerNight: number;
   minNights: number;
+  maxGuests: number;
+  cleaningFee: number;
   /** Nightly price x minimum nights + cleaning fee: there are no dates yet. */
   total: number;
   description: string;
@@ -117,6 +119,8 @@ export function toStayDetails(raw: RawStayDetails | null | undefined): StayDetai
     reviewCount: raw.reviewCount ?? 0,
     pricePerNight: raw.nightlyPrice,
     minNights,
+    maxGuests: raw.maxGuests ?? 1,
+    cleaningFee: raw.cleaningFee ?? 0,
     total: raw.nightlyPrice * minNights + (raw.cleaningFee ?? 0),
     description: raw.description ?? raw.summary ?? "",
     highlights: raw.highlights ?? [],
