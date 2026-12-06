@@ -70,6 +70,12 @@ export function DatesStep({ selection, blocked, guests, maxGuests, minNights, ni
         </View>
       ) : null}
 
+      {notice ? (
+        <AppText variant="bodyMd" accessibilityLiveRegion="polite" className="rounded-2xl bg-error-container p-md text-on-error-container">
+          {notice}
+        </AppText>
+      ) : null}
+
       <DateRangeCalendar selection={selection} blocked={blocked} today={todayIso()} onTapDay={onTapDay} />
 
       <View className="flex-row items-center justify-between rounded-2xl bg-surface-container-lowest p-md">
@@ -96,11 +102,6 @@ export function DatesStep({ selection, blocked, guests, maxGuests, minNights, ni
       {estimate !== null ? (
         <AppText variant="bodyMd" numeric className="text-on-surface-variant">
           Estimated total {formatMoney(estimate, "USD")}. You will see the exact price next.
-        </AppText>
-      ) : null}
-      {notice ? (
-        <AppText variant="bodyMd" accessibilityLiveRegion="polite" className="text-error">
-          {notice}
         </AppText>
       ) : null}
     </View>

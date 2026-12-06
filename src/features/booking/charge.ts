@@ -8,6 +8,8 @@ export interface ChargeConfig {
   currency: ChargeCurrency;
   /** INR per USD, e.g. 85. Only read when currency is INR. */
   usdToInr?: number;
+  /** Largest single charge the payment provider accepts, in minor units of the charge currency. */
+  maxMinor?: number;
 }
 
 export interface ChargeAmount {

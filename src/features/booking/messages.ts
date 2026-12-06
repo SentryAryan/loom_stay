@@ -6,6 +6,7 @@ const MESSAGES: Record<string, string> = {
   dates_unavailable_refunded: "Those dates were taken before your payment finished. You have been refunded in full.",
   refund_pending: "We could not complete this booking, and the refund has not gone through yet. Press Check again and we will retry it.",
   idempotency_conflict: "Something changed while you were paying. Please review your booking again.",
+  amount_too_high: "This total is above the online payment limit for now. Please choose fewer nights.",
   hold_expired: "Your hold on these dates ran out. Please start the payment again.",
   payment_unverified: "We could not confirm your payment yet.",
   stay_not_found: "We couldn't find this stay.",

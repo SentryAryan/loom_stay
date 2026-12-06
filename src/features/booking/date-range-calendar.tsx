@@ -78,7 +78,8 @@ export function DateRangeCalendar({ selection, blocked, today, onTapDay }: DateR
               if (!date) return <View key={d} className="h-11 flex-1" />;
               const isPast = date < today;
               const isTaken = blocked.has(date);
-              const isEdge = date === checkIn || date === checkOut;
+              const isCheckOut = checkOut !== null && date === checkOut;
+              const isEdge = date === checkIn || isCheckOut;
               const isBetween = checkIn !== null && checkOut !== null && date > checkIn && date < checkOut;
               const labels = [
                 date === checkIn ? "check-in" : "",
@@ -87,12 +88,15 @@ export function DateRangeCalendar({ selection, blocked, today, onTapDay }: DateR
                 isTaken && !isEdge ? "not available" : "",
                 isPast ? "in the past" : "",
               ].filter(Boolean);
-              const cell = isEdge
-                ? "bg-primary-container rounded-full"
-                : isBetween
+              // Check-in is filled; check-out is only outlined, because that day is not a night you pay for.
+              const cell = isCheckOut
+                ? "rounded-full border-2 border-primary-container"
+                : isEdge
+                  ? "bg-primary-container rounded-full"
+                  : isBetween
                   ? "bg-primary-fixed"
                   : "";
-              const text = isEdge ? "text-on-primary-container" : isBetween ? "text-on-primary-fixed" : isTaken ? "text-outline line-through" : "text-on-surface";
+              const text = isCheckOut ? "text-on-surface" : isEdge ? "text-on-primary-container" : isBetween ? "text-on-primary-fixed" : isTaken ? "text-outline line-through" : "text-on-surface";
               return (
                 <View key={d} className="h-11 flex-1 p-px">
                   <Pressable
@@ -113,6 +117,10 @@ export function DateRangeCalendar({ selection, blocked, today, onTapDay }: DateR
           </View>
         ))}
       </View>
+
+      <AppText variant="labelSm" className="text-on-surface-variant">
+        Filled day: check-in. Outlined day: check-out. You leave that morning, so it is not counted as a night.
+      </AppText>
     </View>
   );
 }

@@ -7,11 +7,17 @@ import type { ChargeConfig } from "../charge";
 
 export { HOLD_MINUTES } from "../rules";
 
+// Razorpay refuses single payments above its limit (Rs 1,00,000 on this account), so the server stops
+// a bigger total before the guest reaches the sheet. BOOKING_MAX_CHARGE_INR (rupees) raises or lowers it.
+const DEFAULT_MAX_CHARGE_INR = 100_000;
+
 export function readChargeConfig(): ChargeConfig {
   const currency = process.env.BOOKING_CHARGE_CURRENCY ?? "INR";
   if (currency === "USD") return { currency };
   if (currency !== "INR") throw new ApiError(503, "unavailable");
   const usdToInr = Number(process.env.BOOKING_USD_TO_INR);
   if (!Number.isFinite(usdToInr) || usdToInr <= 0) throw new ApiError(503, "unavailable");
-  return { currency, usdToInr };
+  const maxRupees = Number(process.env.BOOKING_MAX_CHARGE_INR ?? DEFAULT_MAX_CHARGE_INR);
+  const maxMinor = Number.isFinite(maxRupees) && maxRupees > 0 ? Math.round(maxRupees * 100) : DEFAULT_MAX_CHARGE_INR * 100;
+  return { currency, usdToInr, maxMinor };
 }

@@ -42,7 +42,9 @@ export function createBookingCore(deps: BookingDeps) {
     const breakdown = computePrice({ nightlyPrice: pricing.nightlyPrice, cleaningFee: pricing.cleaningFee, nights: check.nights });
     let charge;
     try {
-      charge = toChargeAmount(breakdown.totalMinor, deps.chargeConfig());
+      const config = deps.chargeConfig();
+      charge = toChargeAmount(breakdown.totalMinor, config);
+      if (config.maxMinor !== undefined && charge.amountMinor > config.maxMinor) throw new ApiError(400, "amount_too_high");
     } catch (error) {
       if (error instanceof ApiError) throw error;
       throw new ApiError(503, "unavailable");

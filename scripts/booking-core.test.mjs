@@ -229,6 +229,19 @@ test("a refund that fails is written down as pending and tried again on the next
   assert.equal(provider.state.refunds.length, 1);
 });
 
+test("a total above the payment limit is refused before any hold or order is made", async () => {
+  const limited = createBookingCore({
+    store, provider, holdMinutes: 15,
+    getPricing: async () => PRICING,
+    chargeConfig: () => ({ currency: "INR", usdToInr: 85, maxMinor: 2_000_000 }),
+    today: () => "2026-12-06",
+    now: () => clock.now,
+  });
+  assert.equal(await code(limited.quote("user_1", body)), "400:amount_too_high");
+  assert.equal(await code(limited.checkout("user_1", body, KEY_A)), "400:amount_too_high");
+  assert.equal(store.holds.size, 0);
+});
+
 test("a guest's own live hold does not make their own dates unavailable, but blocks other guests", async () => {
   await core.checkout("user_1", body, KEY_A);
   assert.equal((await core.quote("user_1", body)).available, true);
