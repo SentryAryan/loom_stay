@@ -12,9 +12,10 @@ import { posthog } from "@/config/posthog";
 import { MenuSection, type MenuItem } from "@/features/account/menu";
 import { ProfileHeader } from "@/features/account/profile-header";
 import { initialsFor, readLocation } from "@/features/account/profile-helpers";
-import { PLACEHOLDER_BADGE, PLACEHOLDER_RATING, PLACEHOLDER_TRIPS } from "@/features/account/profile-placeholders";
+import { PLACEHOLDER_BADGE, PLACEHOLDER_RATING } from "@/features/account/profile-placeholders";
 import { StatsCard } from "@/features/account/stats-card";
 import { DisclosureCard } from "@/features/stay-details/disclosure-card";
+import { useBookings } from "@/features/booking/use-bookings";
 import { useFavorites } from "@/features/stays/favorites";
 import { ThemeSwitcher } from "@/features/theme/theme-switcher";
 import { useThemeColors } from "@/theme";
@@ -28,6 +29,7 @@ export default function Profile() {
   const { user } = useUser();
   const { signOut } = useClerk();
   const { favorites } = useFavorites();
+  const { status: tripsStatus, bookings } = useBookings();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isAppearanceOpen, setIsAppearanceOpen] = useState(false);
   const [isPolicyOpen, setIsPolicyOpen] = useState(false);
@@ -112,7 +114,7 @@ export default function Profile() {
 
       <StatsCard
         stats={[
-          { label: "Trips", value: String(PLACEHOLDER_TRIPS) },
+          { label: "Trips", value: tripsStatus === "ready" ? String(bookings.length) : "–" },
           { label: "Saved", value: String(favorites.size) },
           { label: "Rating", value: PLACEHOLDER_RATING, showStar: true },
         ]}

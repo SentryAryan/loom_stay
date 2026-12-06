@@ -16,6 +16,7 @@ const MESSAGES: Record<Exclude<DeleteResult, "deleted">, string> = {
   password_required: "Enter your password to delete your account.",
   wrong_password: "That password is not right. Try again.",
   recent_sign_in_required: "For your safety, confirm it is you by signing in with Google again, then delete your account.",
+  upcoming_bookings: "You have a stay coming up. You can delete your account after it ends.",
   rate_limited: "Too many attempts. Wait a while and try again.",
   failed: "We could not delete your account. Nothing was changed. Try again.",
 };

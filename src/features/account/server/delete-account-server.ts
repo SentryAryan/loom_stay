@@ -2,6 +2,7 @@ import { createClerkClient } from "@clerk/backend";
 
 import { ApiError } from "@/features/stays/server/api-guard";
 
+import { bookingStore, isBookingStoreConfigured } from "@/features/booking/server/booking-store";
 import { chooseDeleteProof, isRecentSession } from "./delete-account-rules";
 
 // Server only. Deletes the signed-in guest's Clerk account. The id comes from the verified token.
@@ -30,7 +31,19 @@ export async function deleteAccount(input: { userId: string; sessionId: string |
     if (!session || !isRecentSession(session.createdAt)) throw new ApiError(403, "recent_sign_in_required");
   }
 
+  // A guest with a stay still ahead keeps their account until it is over.
+  // Without the booking store the check cannot run, so in production the deletion is refused instead of skipped.
+  const hasBookingStore = isBookingStoreConfigured();
+  if (!hasBookingStore && process.env.NODE_ENV === "production") throw new ApiError(503, "unavailable");
+  if (hasBookingStore && (await bookingStore.hasUpcomingBookings(input.userId))) throw new ApiError(409, "upcoming_bookings");
+
   await clerk.users.deleteUser(input.userId).catch(() => {
     throw new ApiError(502, "delete_failed");
   });
+
+  // Past bookings are kept for accounting without the guest's id. The account is already gone, so a
+  // failure here is logged (with no personal data) instead of failing the deletion.
+  if (hasBookingStore) {
+    await bookingStore.anonymizeUser(input.userId).catch(() => console.warn("delete-account: could not anonymize bookings"));
+  }
 }

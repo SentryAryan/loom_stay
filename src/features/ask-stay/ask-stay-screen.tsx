@@ -13,6 +13,7 @@ import { useThemeColors } from "@/theme";
 
 import { AnswerCard } from "./answer-card";
 import { askPolicies, type PolicyOutcome } from "./ask-policies-client";
+import { BookPrompt } from "./book-prompt";
 import { ChatInput } from "./chat-input";
 import { replyFor, TOPICS, topicsForQuestion, type AnswerCard as Card, type TopicId } from "./answers";
 import { TopicChips } from "./topic-chips";
@@ -112,6 +113,11 @@ export function AskStayScreen({ id }: { id: string }) {
     settle(replyId, cards);
   }
 
+  function openBooking(placement: "card" | "footer") {
+    posthog?.capture("ask_stay_book_tapped", { stay_id: id, placement });
+    router.push({ pathname: "/book/[id]", params: { id, from: "ask" } });
+  }
+
   function pickTopic(topic: TopicId) {
     posthog?.capture("ask_stay_topic_tapped", { stay_id: id, topic });
     const label = TOPICS.find((t) => t.id === topic)?.label ?? "";
@@ -179,7 +185,7 @@ export function AskStayScreen({ id }: { id: string }) {
             </AppText>
           </View>
         ) : null}
-        {messages.map((m) =>
+        {messages.map((m, index) =>
           "pending" in m ? (
             <View key={m.id} accessibilityLiveRegion="polite" className="gap-md rounded-2xl bg-surface-container p-md">
               <View className="flex-row items-center gap-md">
@@ -206,11 +212,17 @@ export function AskStayScreen({ id }: { id: string }) {
                 // Two Knowledge Base entries share the topic "policy", so the position is part of the key.
                 <AnswerCard key={`${card.topic}-${i}`} card={card} />
               ))}
+              {index === messages.length - 1 ? <BookPrompt onBook={() => openBooking("card")} /> : null}
             </View>
           ),
         )}
       </ScrollView>
 
+      {stay ? (
+        <View className="px-5 pb-2">
+          <Button title="Book this stay" variant="secondary" onPress={() => openBooking("footer")} />
+        </View>
+      ) : null}
       {stay ? <TopicChips onPick={pickTopic} /> : null}
       <View className="px-5 pt-1" style={{ paddingBottom: insets.bottom + 12 }}>
         {stay ? <ChatInput onSend={(text) => void askTyped(text)} /> : null}
