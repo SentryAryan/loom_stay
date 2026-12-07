@@ -1,5 +1,6 @@
 import { ApiError } from "../../stays/server/api-guard";
 
+import { requireSafePropertyIds, type HostBookingRow } from "../../host/server/host-rules";
 import type { ChargeCurrency } from "../charge";
 import type { BlockedRange, BookingSummary } from "../types";
 
@@ -207,6 +208,31 @@ export const bookingStore = {
       { method: "GET" },
     );
     return rows.map(toBooking);
+  },
+
+  /** Bookings for a host organization's stays, newest stay dates first. Ids are checked before they enter the filter. */
+  async listBookingsForProperties(propertyIds: readonly string[], limit: number): Promise<HostBookingRow[]> {
+    const safeIds = requireSafePropertyIds(propertyIds);
+    if (safeIds.length === 0) return [];
+    const list = safeIds.map((id) => `"${id}"`).join(",");
+    const rowLimit = Number.isInteger(limit) ? Math.min(Math.max(limit, 1), 100) : 50;
+    return rest<HostBookingRow[]>(
+      `bookings?property_id=in.(${encodeURIComponent(list)})&select=id,property_id,user_id,check_in,check_out,guests,amount_minor,currency&order=check_in.desc&limit=${rowLimit}`,
+      { method: "GET" },
+    );
+  },
+
+  /** True when any of these stays has a booking whose check-out is today or later. */
+  async hasUpcomingBookingsForProperties(propertyIds: readonly string[]): Promise<boolean> {
+    const safeIds = requireSafePropertyIds(propertyIds);
+    if (safeIds.length === 0) return false;
+    const list = safeIds.map((id) => `"${id}"`).join(",");
+    const today = new Date().toISOString().slice(0, 10);
+    const rows = await rest<unknown[]>(
+      `bookings?property_id=in.(${encodeURIComponent(list)})&check_out=gte.${today}&select=id&limit=1`,
+      { method: "GET" },
+    );
+    return rows.length > 0;
   },
 
   async hasUpcomingBookings(userId: string): Promise<boolean> {

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Host dashboard, Bookings (dark)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="--surface: #131315; --surface-container-lowest: #0e0e10; --surface-container-low: #1b1b1d; --surface-container: #201f21; --surface-container-high: #2a2a2c; --on-surface: #e5e1e4; --on-surface-variant: #e5bdbe; --outline: #ac8889; --outline-variant: #5c3f41; --primary-container: #ff5169; --on-primary-container: #5b0016; --primary-fixed: #ffdada; --on-primary-fixed: #40000d; --tertiary-fixed: #80f9bd; --tertiary-fixed-low: #bffcde; --on-tertiary-fixed: #002113; --on-tertiary-fixed-variant: #005234; --secondary-container: #feb300; --on-secondary-container: #6a4800; --success: #62dca3; --success-container: #003823; --on-success: #62dca3; --error-container: #93000a; --on-error-container: #ffdad6; --scrim: rgba(18,18,20,0.8); --shadow: rgba(0,0,0,0.5); position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: var(--surface); color: var(--on-surface); padding: 20px 16px 0 16px; display: flex; flex-direction: column; gap: 14px">
+
+<div style="display: flex; align-items: center; gap: 12px">
+<button aria-label="Back" style="width: 48px; height: 48px; border: 0; border-radius: 9999px; background: var(--surface-container); color: var(--on-surface); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button aria-label="Switch company" style="flex: 1; min-width: 0; height: 52px; border: 1px solid var(--outline-variant); border-radius: 9999px; background: var(--surface-container-lowest); color: var(--on-surface); display: flex; align-items: center; gap: 10px; padding: 0 14px 0 8px; text-align: left; box-shadow: 0 2px 8px var(--shadow)">
+<div style="width: 36px; height: 36px; border-radius: 9999px; background: var(--primary-fixed); color: var(--on-primary-fixed); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; flex-shrink: 0">LS</div>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 15px; line-height: 20px; font-weight: 700; letter-spacing: -0.075px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Lakeside Stays</span><span style="font-size: 12px; line-height: 16px; color: var(--on-surface-variant)">Host dashboard</span></span>
+<svg aria-hidden="true" viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><path d="M6 9l6 6 6-6"/></svg>
+</button>
+</div>
+<div role="tablist" style="height: 44px; border-radius: 9999px; background: var(--surface-container); padding: 4px; display: flex; gap: 4px"><div style="flex: 1; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; letter-spacing: 0.13px; color: var(--on-surface-variant)">Stays</div><div style="flex: 1; height: 36px; border-radius: 9999px; background: var(--surface-container-lowest); color: var(--on-surface); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; letter-spacing: 0.13px; box-shadow: 0 2px 8px var(--shadow)">Bookings</div><div style="flex: 1; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; letter-spacing: 0.13px; color: var(--on-surface-variant)">Team</div></div>
+<div style="display: flex; gap: 8px; overflow: hidden">
+<div style="height: 36px; padding: 0 16px; border-radius: 9999px; background: var(--on-surface); color: var(--surface); display: flex; align-items: center; font-size: 13px; font-weight: 700">Upcoming</div>
+<div style="height: 36px; padding: 0 16px; border-radius: 9999px; background: var(--surface-container-lowest); border: 1px solid var(--outline); display: flex; align-items: center; font-size: 13px; font-weight: 600">Past</div>
+<div style="height: 36px; padding: 0 12px 0 16px; border-radius: 9999px; background: var(--surface-container-lowest); border: 1px solid var(--outline); display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600">All stays <svg aria-hidden="true" viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><path d="M6 9l6 6 6-6"/></svg></div>
+</div>
+<div style="background: var(--surface-container-lowest); border-radius: 16px; border: 1px solid var(--outline-variant); overflow: hidden">
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px">
+<div style="width: 48px; height: 48px; border-radius: 12px; background: var(--surface-container); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M8 3v5M16 3v5M4 11h16"/></svg></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 15px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums">Dec 20 – 23</div>
+<div style="font-size: 13px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Lakeside A-Frame Cabin</div>
+<div style="font-size: 12px; line-height: 16px; color: var(--on-surface-variant)">Asha · 2 guests · 3 nights</div>
+</div>
+<div style="font-size: 15px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums">₹54,000</div>
+</div><div style="height: 1px; margin: 0 16px; background: var(--outline-variant)"></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px">
+<div style="width: 48px; height: 48px; border-radius: 12px; background: var(--surface-container); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M8 3v5M16 3v5M4 11h16"/></svg></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 15px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums">Dec 26 – 29</div>
+<div style="font-size: 13px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Pine Ridge Hot Tub Cabin</div>
+<div style="font-size: 12px; line-height: 16px; color: var(--on-surface-variant)">Rohan · 4 guests · 3 nights</div>
+</div>
+<div style="font-size: 15px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums">₹69,500</div>
+</div><div style="height: 1px; margin: 0 16px; background: var(--outline-variant)"></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px">
+<div style="width: 48px; height: 48px; border-radius: 12px; background: var(--surface-container); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M8 3v5M16 3v5M4 11h16"/></svg></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 15px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums">Jan 3 – 5</div>
+<div style="font-size: 13px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Lakeside A-Frame Cabin</div>
+<div style="font-size: 12px; line-height: 16px; color: var(--on-surface-variant)">Meera · 2 guests · 2 nights</div>
+</div>
+<div style="font-size: 15px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums">₹37,200</div>
+</div><div style="height: 1px; margin: 0 16px; background: var(--outline-variant)"></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px">
+<div style="width: 48px; height: 48px; border-radius: 12px; background: var(--surface-container); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M8 3v5M16 3v5M4 11h16"/></svg></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 15px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums">Jan 12 – 16</div>
+<div style="font-size: 13px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Birchwood Hideaway</div>
+<div style="font-size: 12px; line-height: 16px; color: var(--on-surface-variant)">Guest name hidden · 3 guests · 4 nights</div>
+</div>
+<div style="font-size: 15px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums">₹61,800</div>
+</div><div style="height: 1px; margin: 0 16px; background: var(--outline-variant)"></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px">
+<div style="width: 48px; height: 48px; border-radius: 12px; background: var(--surface-container); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M8 3v5M16 3v5M4 11h16"/></svg></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 15px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums">Jan 19 – 21</div>
+<div style="font-size: 13px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Cedar Loft by the Creek</div>
+<div style="font-size: 12px; line-height: 16px; color: var(--on-surface-variant)">Kabir · 2 guests · 2 nights</div>
+</div>
+<div style="font-size: 15px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums">₹33,400</div>
+</div></div>
+<div style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--tertiary-fixed); color: var(--on-tertiary-fixed-variant); font-size: 13px; line-height: 18px"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Guest names show only if your role can see guests. Emails and payment details are never shown.</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
