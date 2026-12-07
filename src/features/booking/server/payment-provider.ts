@@ -16,7 +16,8 @@ export interface PaymentFacts {
   currency: ChargeCurrency;
 }
 
-export type PaymentCheck = { ok: true; payment: PaymentFacts } | { ok: false };
+/** `refundedPaymentId` is set when the signature is good and the payment belongs to the order but the provider already refunded it. */
+export type PaymentCheck = { ok: true; payment: PaymentFacts } | { ok: false; refundedPaymentId?: string };
 
 export interface WebhookEvent {
   eventId: string;

@@ -91,6 +91,8 @@ export const razorpayProvider: PaymentProvider = {
       return { ok: false };
     }
     if (payment.order_id !== orderId) return { ok: false };
+    // Already refunded: not a paid booking, but the core can tell the guest if we did the refund.
+    if (payment.status === "refunded") return { ok: false, refundedPaymentId: paymentId };
     if (payment.status === "authorized" && Number.isInteger(payment.amount)) {
       payment = await call<RazorpayPayment>(env, "POST", `/payments/${paymentId}/capture`, {
         amount: payment.amount,
