@@ -145,7 +145,14 @@ export function createBookingCore(deps: BookingDeps) {
       if (!hold) throw new ApiError(400, "payment_unverified");
       if (hold.userId !== userId) throw new ApiError(403, "forbidden");
       const check = await deps.provider.verifyPayment(body);
-      if (!check.ok) throw new ApiError(400, "payment_unverified");
+      if (!check.ok) {
+        // The webhook may have refunded this payment before the app asked. Only our own refund record
+        // counts: a payment refunded by hand elsewhere is simply unverified.
+        if (check.refundedPaymentId && (await deps.store.hasEvent(`refunded:${check.refundedPaymentId}`))) {
+          throw new ApiError(409, "dates_unavailable_refunded");
+        }
+        throw new ApiError(400, "payment_unverified");
+      }
       const settlement = await settle(check.payment);
       if (settlement.kind === "refunded") throw new ApiError(409, "dates_unavailable_refunded");
       if (settlement.kind === "refund_pending") throw new ApiError(409, "refund_pending");

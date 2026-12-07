@@ -71,6 +71,7 @@ function fakeProvider() {
     async verifyPayment({ orderId, paymentId, signature }) {
       const p = state.paid.get(paymentId);
       if (signature !== "a".repeat(64) || !p || p.orderId !== orderId) return { ok: false };
+      if (p.refunded) return { ok: false, refundedPaymentId: paymentId };
       return { ok: true, payment: { orderId, paymentId, amountMinor: p.amountMinor, currency: p.currency } };
     },
     async parseWebhook(raw, signature, eventId) {
@@ -287,4 +288,20 @@ test("a second payment on an already booked order is refunded", async () => {
   await core.webhook(JSON.stringify({ type: "payment.captured", captured: second, orderId: verify.orderId }), "good", "evt_dup");
   assert.equal(store.bookings.size, 1);
   assert.deepEqual(provider.state.refunds, [{ paymentId: "pay_secondAAAA", amountMinor: checkout.amountMinor }]);
+});
+
+test("the app's check after the webhook already refunded the payment shows the refund, not a vague failure", async () => {
+  const { verify, checkout } = await pay(KEY_A);
+  const wrong = { orderId: verify.orderId, paymentId: verify.paymentId, amountMinor: checkout.amountMinor + 1, currency: checkout.currency };
+  await core.webhook(JSON.stringify({ type: "payment.captured", captured: wrong, orderId: verify.orderId }), "good", "evt_mismatch");
+  provider.state.paid.get(verify.paymentId).refunded = true;
+  assert.equal(await code(core.verify("user_1", verify)), "409:dates_unavailable_refunded");
+  assert.equal(store.bookings.size, 0);
+});
+
+test("a payment refunded by hand elsewhere never becomes a booking", async () => {
+  const { verify } = await pay(KEY_A);
+  provider.state.paid.get(verify.paymentId).refunded = true;
+  assert.equal(await code(core.verify("user_1", verify)), "400:payment_unverified");
+  assert.equal(store.bookings.size, 0);
 });
