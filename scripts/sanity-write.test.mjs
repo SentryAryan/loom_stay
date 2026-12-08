@@ -25,7 +25,7 @@ test("a mutation is one transaction to the mutate endpoint with the bearer token
   const writer = createSanityWriter({ token: "tok", fetch: async (url, init) => { seen.push([url, init]); return json({ results: [{ id: "a" }] }); } });
   await writer.mutate([{ createOrReplace: { _id: "a", _type: "property" } }, { delete: { id: "drafts.a" } }]);
   const [url, init] = seen[0];
-  assert.match(url, /^https:\/\/vxnms1ub\.api\.sanity\.io\/v[\d-]+\/data\/mutate\/production\?returnIds=true$/);
+  assert.match(url, /^https:\/\/vxnms1ub\.api\.sanity\.io\/v[\d-]+\/data\/mutate\/production\?returnIds=true&returnDocuments=true$/);
   assert.equal(init.method, "POST");
   assert.equal(init.headers.Authorization, "Bearer tok");
   assert.deepEqual(JSON.parse(init.body).mutations.length, 2);
@@ -72,4 +72,11 @@ test("Agent Actions generate with noWrite and the facts as a constant; the claim
   assert.equal(seen[0][1].instructionParams.facts.value, JSON.stringify({ title: "T" }));
   assert.match(seen[1][0], /\/vX\/agent\/action\/prompt\/production$/);
   assert.equal(seen[1][1].format, "json");
+});
+
+test("a 409 from Sanity (stale revision, or an id that exists) is a conflict, and revisions come back by id", async () => {
+  const stale = createSanityWriter({ token: "t", fetch: async () => json({ error: "x" }, 409) });
+  await assert.rejects(() => stale.mutate([{ patch: { id: "a", ifRevisionID: "r1", set: { x: 1 } } }]), (e) => e.status === 409 && e.message === "conflict");
+  const ok = createSanityWriter({ token: "t", fetch: async () => json({ results: [{ id: "a", document: { _id: "a", _rev: "r2" } }, { id: "b" }] }) });
+  assert.deepEqual(await ok.mutate([{ create: { _id: "a", _type: "property" } }]), { revisions: { a: "r2" } });
 });

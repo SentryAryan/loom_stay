@@ -11,17 +11,25 @@ export type Mutation =
   | { createIfNotExists: Record<string, unknown> }
   | { createOrReplace: Record<string, unknown> }
   | { create: Record<string, unknown> }
-  | { patch: { id: string; set?: Record<string, unknown>; unset?: string[] } }
+  | { patch: { id: string; ifRevisionID?: string; set?: Record<string, unknown>; unset?: string[] } }
   | { delete: { id: string } };
 
 export interface SanityWriter {
   /** GROQ against the live API in the `raw` perspective, so drafts are visible. `$params` only. */
   query<T>(query: string, params?: Record<string, unknown>): Promise<T>;
-  /** One transaction: all mutations apply or none do. */
-  mutate(mutations: Mutation[]): Promise<void>;
+  /**
+   * One transaction: all mutations apply or none do. A `patch` with `ifRevisionID`, or a `create` of an
+   * id that exists, that loses a race fails the whole transaction with a 409 `conflict`. Answers the
+   * revision of each document the transaction wrote, by id, so a later write can be guarded against it.
+   */
+  mutate(mutations: Mutation[]): Promise<MutateResult>;
   /** Uploads image bytes as an asset and returns its document id (`image-<hash>-<w>x<h>-<ext>`). */
   uploadImage(bytes: ArrayBuffer | Uint8Array, contentType: string, filename: string): Promise<string>;
   copyActions(): CopyActions;
+}
+
+export interface MutateResult {
+  revisions: Record<string, string>;
 }
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -58,6 +66,8 @@ export function createSanityWriter(options: { fetch?: FetchLike; token?: string 
       if (error instanceof ApiError) throw error;
       throw new ApiError(502, "unavailable");
     }
+    // Sanity answers 409 for a stale revision and for creating a document that exists: a lost race.
+    if (res.status === 409) throw new ApiError(409, "conflict");
     if (!res.ok) throw new ApiError(502, "unavailable");
     return res.json().catch(() => null);
   }
@@ -74,12 +84,17 @@ export function createSanityWriter(options: { fetch?: FetchLike; token?: string 
       return body.result;
     },
 
-    async mutate(mutations: Mutation[]): Promise<void> {
-      if (mutations.length === 0) return;
-      const body = (await jsonPost(`/${SANITY_API_VERSION}/data/mutate/${SANITY_DATASET}?returnIds=true`, { mutations })) as {
-        results?: unknown[];
+    async mutate(mutations: Mutation[]): Promise<MutateResult> {
+      if (mutations.length === 0) return { revisions: {} };
+      const body = (await jsonPost(`/${SANITY_API_VERSION}/data/mutate/${SANITY_DATASET}?returnIds=true&returnDocuments=true`, { mutations })) as {
+        results?: { id?: unknown; document?: { _rev?: unknown } }[];
       } | null;
       if (!body || !Array.isArray(body.results)) throw new ApiError(502, "unavailable");
+      const revisions: Record<string, string> = {};
+      for (const result of body.results) {
+        if (typeof result?.id === "string" && typeof result.document?._rev === "string") revisions[result.id] = result.document._rev;
+      }
+      return { revisions };
     },
 
     async uploadImage(bytes, contentType, filename): Promise<string> {

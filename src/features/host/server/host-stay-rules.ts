@@ -256,7 +256,8 @@ export type StayIssueCode =
   | "category_invalid"
   | "amenity_invalid"
   | "fields_incomplete"
-  | "copy_failed";
+  | "copy_failed"
+  | "publish_failed";
 
 export interface StayIssue {
   code: StayIssueCode;
@@ -315,8 +316,16 @@ export interface StayStatusResult {
   isLive: boolean;
 }
 
+// Fields the server sets on a draft and the host can never send (the request schemas are strict and
+// `toSanityFields` picks field by field). `PAUSED_FIELD` is the host's pause intent: set by pause,
+// cleared only when the stay is published again. `COPY_FAILED_FIELD` records that generation ran and
+// failed, so a failed save reads as such at once instead of looking like it is still running.
+export const PAUSED_FIELD = "pausedByHost";
+export const COPY_FAILED_FIELD = "copyFailed";
+export const SERVER_MARKER_FIELDS = [PAUSED_FIELD, COPY_FAILED_FIELD] as const;
+
 // A save runs generation inside its own request. A draft with good fields but no copy yet, touched this
-// recently, is taken to be that request still working.
+// recently and not marked failed, is taken to be that request still working.
 export const PUBLISHING_WINDOW_MS = 120_000;
 
 /**
@@ -333,9 +342,12 @@ export function deriveStatus(pair: Pick<StayPair, "published" | "draft">, now: n
   const issues = checkStayFields(draft);
   if (issues.length > 0) return { status: "needs_changes", issues, isLive };
   if (hasPassingCopy(draft)) {
-    // Complete and passing but unpublished. With a live version beside it, a half-done edit; without, a paused stay.
-    return isLive ? { status: "needs_changes", issues: [{ code: "copy_failed" }], isLive } : { status: "paused", issues: [], isLive };
+    // Complete and passing but unpublished. The host's pause is the only intended reason; anything else
+    // is a publish that did not go through (a transaction that failed or lost a race).
+    if (!isLive && draft[PAUSED_FIELD] === true) return { status: "paused", issues: [], isLive };
+    return { status: "needs_changes", issues: [{ code: "publish_failed" }], isLive };
   }
+  if (draft[COPY_FAILED_FIELD] === true) return { status: "needs_changes", issues: [{ code: "copy_failed" }], isLive };
   const touched = draft._updatedAt ? Date.parse(draft._updatedAt) : Number.NaN;
   if (!settled && Number.isFinite(touched) && now - touched < PUBLISHING_WINDOW_MS) return { status: "publishing", issues: [], isLive };
   return { status: "needs_changes", issues: [{ code: "copy_failed" }], isLive };
@@ -354,6 +366,34 @@ export function detectImageType(bytes: Uint8Array): ImageType | null {
   if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png";
   if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return "image/webp";
   return null;
+}
+
+/**
+ * Reads a request body into bytes, refusing as soon as it passes `limit`. Unlike `arrayBuffer()`, a
+ * chunked body with no Content-Length is never buffered past the limit: the stream is cancelled.
+ */
+export async function readBodyLimited(body: ReadableStream<Uint8Array> | null, limit: number = MAX_IMAGE_BYTES): Promise<Uint8Array> {
+  if (!body) return new Uint8Array(0);
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit) {
+      await reader.cancel().catch(() => undefined);
+      throw new ApiError(413, "image_too_large");
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
 }
 
 export const IMAGE_EXTENSION: Record<ImageType, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };

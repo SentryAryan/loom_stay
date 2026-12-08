@@ -10,6 +10,7 @@ import {
   checkStayFields,
   createStaySchema,
   deriveStatus,
+  readBodyLimited,
   detectImageType,
   groupStays,
   HOST_OWNED_STAY_RAW_QUERY,
@@ -216,8 +217,15 @@ test("status: live, paused, needs_changes, publishing", () => {
   const now = Date.parse("2026-12-08T12:00:00Z");
   assert.equal(deriveStatus({ published: { _id: "property-a" }, draft: null }, now).status, "live");
 
-  const paused = deriveStatus({ published: null, draft: complete({ ...goodCopy }) }, now);
+  const paused = deriveStatus({ published: null, draft: complete({ ...goodCopy, pausedByHost: true }) }, now);
   assert.deepEqual([paused.status, paused.isLive], ["paused", false]);
+
+  // Complete and passing but not paused by the host: a publish that did not go through.
+  const unpublished = deriveStatus({ published: null, draft: complete({ ...goodCopy }) }, now);
+  assert.deepEqual([unpublished.status, unpublished.issues], ["needs_changes", [{ code: "publish_failed" }]]);
+
+  const marked = deriveStatus({ published: null, draft: complete({ _updatedAt: "2026-12-08T11:59:30Z", copyFailed: true }) }, now);
+  assert.deepEqual([marked.status, marked.issues], ["needs_changes", [{ code: "copy_failed" }]], "a marked failure is not publishing, whatever the window");
 
   const fields = deriveStatus({ published: null, draft: complete({ nightlyPrice: 1 }) }, now);
   assert.deepEqual([fields.status, fields.issues[0].code], ["needs_changes", "price_out_of_range"]);
@@ -263,4 +271,21 @@ test("photos: the real format must match the declared one, and size is capped", 
 test("an asset id becomes a CDN url, and nonsense becomes null", () => {
   assert.equal(imageUrlFor(ASSET, "proj", "production"), "https://cdn.sanity.io/images/proj/production/0a1b2c3d4e5f60718293a4b5c6d7e8f901234567-1600x900.jpg");
   assert.equal(imageUrlFor("file-abc", "p", "d"), null);
+});
+
+test("a body is read into bytes, and refused as soon as it passes the limit even with no Content-Length", async () => {
+  const stream = (chunks) => new ReadableStream({ start(c) { for (const chunk of chunks) c.enqueue(chunk); c.close(); } });
+  assert.deepEqual([...(await readBodyLimited(stream([new Uint8Array([1, 2]), new Uint8Array([3])]), 10))], [1, 2, 3]);
+  assert.equal((await readBodyLimited(null, 10)).byteLength, 0);
+
+  let pulled = 0;
+  let cancelled = false;
+  const endless = new ReadableStream({
+    pull(c) { pulled++; c.enqueue(new Uint8Array(4)); },
+    cancel() { cancelled = true; },
+  });
+  await assert.rejects(() => readBodyLimited(endless, 10), (e) => e.status === 413 && e.message === "image_too_large");
+  assert.equal(cancelled, true, "the stream is cancelled, not drained");
+  assert.ok(pulled < 10, `stopped reading after ${pulled} chunks`);
+  assert.equal((await readBodyLimited(stream([new Uint8Array(10)]), 10)).byteLength, 10, "exactly the limit is fine");
 });

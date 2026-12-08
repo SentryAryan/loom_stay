@@ -1,13 +1,14 @@
 import { bookingStore } from "../../booking/server/booking-store";
 import { SANITY_DATASET, SANITY_PROJECT_ID } from "../../stays/sanity-config";
 import { ApiError } from "../../stays/server/api-guard";
-import { createSanityWriter, type Mutation, type SanityWriter } from "../../stays/server/sanity-write";
+import { createSanityWriter, type MutateResult, type Mutation, type SanityWriter } from "../../stays/server/sanity-write";
 import { factsOf, generateCheckedCopy } from "../../stays/server/stay-copy";
 import { hostDocumentId } from "./host-company-rules";
 import { requireSafePropertyIds } from "./host-rules";
 import {
   buildNewStayDraft,
   checkStayFields,
+  COPY_FAILED_FIELD,
   deriveStatus,
   draftId,
   groupStays,
@@ -18,8 +19,10 @@ import {
   MAX_PHOTOS,
   needsNewCopy,
   newStayId,
+  PAUSED_FIELD,
   pickOwnedStay,
   requireStayId,
+  SERVER_MARKER_FIELDS,
   toSanityFields,
   toStayView,
   toWritableDoc,
@@ -89,49 +92,107 @@ function withoutCopy(doc: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
+function without(doc: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
+  const out = { ...doc };
+  for (const key of keys) delete out[key];
+  return out;
+}
+
+/** The fields of a writable document as a patch `set`: everything but its id and type. */
+function setOf(doc: Record<string, unknown>): Record<string, unknown> {
+  return without(doc, ["_id", "_type"]);
+}
+
+/** The revision a document was read at, for `ifRevisionID`. Fails closed when it is missing. */
+function revisionOf(doc: StayDoc | null | undefined): string {
+  if (!doc || typeof doc._rev !== "string") throw new ApiError(502, "unavailable");
+  return doc._rev;
+}
+
+function writtenRevision(result: MutateResult, id: string): string {
+  const rev = result?.revisions?.[id];
+  if (!rev) throw new ApiError(502, "unavailable");
+  return rev;
+}
+
 /**
  * The one pipeline for create, edit and resume: write the draft, run the checks, and publish only if
  * every one passes (and `publishNow` is true: editing a paused stay must not un-pause it). `before` is
  * the version the edit started from; its copy is what the new facts are compared with. A failure
  * leaves the draft for the host to fix and never touches a live version.
+ *
+ * Every write is guarded by the revisions read at the start (or returned by the previous write), so two
+ * saves, or a save and a pause, cannot overwrite each other: the loser gets 409 `conflict` and changes
+ * nothing. The draft is written with a `patch` on its revision (or a `create`, which fails if the draft
+ * appeared meanwhile). The publishing transaction patches the live document on its revision (or creates
+ * it, failing if it appeared) and the draft on the revision this request wrote, so a pause or a second
+ * edit that landed during generation, which can take minutes, makes it fail as a whole.
  */
 async function saveAndPublish(
   deps: StayDeps,
-  input: { id: string; published: StayDoc | null; before: StayDoc | null; next: StayDoc; publishNow: boolean },
+  input: { id: string; pair: StayPair; before: StayDoc | null; next: StayDoc; publishNow: boolean },
 ): Promise<StayPair> {
-  const { id, published, before, next, publishNow } = input;
+  const { id, pair, before, next, publishNow } = input;
+  const { published, draft: existingDraft } = pair;
+  const dId = draftId(id);
   const regenerate = needsNewCopy(before, next);
   // A draft whose copy is about to be replaced must not keep the old copy, or a later save could
-  // publish text written for facts that no longer hold.
-  const base = toWritableDoc(next, draftId(id));
+  // publish text written for facts that no longer hold. A new save also clears an earlier failure mark.
+  const base = without(toWritableDoc(next, dId), [COPY_FAILED_FIELD]);
   const draft = regenerate ? withoutCopy(base) : base;
-  await deps.writer.mutate([{ createOrReplace: draft }]);
+  const unset: string[] = [COPY_FAILED_FIELD, ...(regenerate ? COPY_FIELDS : [])];
+  const written = await deps.writer.mutate([
+    existingDraft ? { patch: { id: dId, ifRevisionID: revisionOf(existingDraft), set: setOf(draft), unset } } : { create: draft },
+  ]);
+  const draftRevision = writtenRevision(written, dId);
 
   const unpublished = (doc: Record<string, unknown>): StayPair => ({ id, published, draft: doc as unknown as StayDoc });
   if (checkStayFields(next).length > 0) return unpublished(draft);
 
   let finalDoc: Record<string, unknown> = base;
   if (regenerate) {
-    const result = await generateCheckedCopy({
-      documentId: draftId(id),
-      facts: factsOf(next),
-      actions: deps.writer.copyActions(),
-    });
-    if (!result.passed) return unpublished(draft);
+    let result;
+    try {
+      result = await generateCheckedCopy({ documentId: dId, facts: factsOf(next), actions: deps.writer.copyActions() });
+    } catch (error) {
+      // Best effort: the request is failing anyway, but the stay should not look like it is still generating.
+      await markCopyFailed(deps, dId, draftRevision).catch(() => undefined);
+      throw error;
+    }
+    if (!result.passed) {
+      await markCopyFailed(deps, dId, draftRevision);
+      return unpublished({ ...draft, [COPY_FAILED_FIELD]: true });
+    }
     finalDoc = { ...base, ...result.copy };
   }
 
   if (!publishNow) {
     // Paused stay: keep the (now complete) draft, publish nothing.
-    if (regenerate) await deps.writer.mutate([{ createOrReplace: finalDoc }]);
+    if (regenerate) {
+      await deps.writer.mutate([{ patch: { id: dId, ifRevisionID: draftRevision, set: setOf(finalDoc) } }]);
+    }
     return unpublished(finalDoc);
   }
-  await publish(deps, id, finalDoc);
-  return { id, published: { ...(finalDoc as unknown as StayDoc), _id: id }, draft: null };
+  const live = without(finalDoc, SERVER_MARKER_FIELDS);
+  await publish(deps, { id, published, live, draftRevision });
+  return { id, published: { ...(live as unknown as StayDoc), _id: id }, draft: null };
 }
 
-async function publish(deps: StayDeps, id: string, doc: Record<string, unknown>): Promise<void> {
-  const mutations: Mutation[] = [{ createOrReplace: { ...doc, _id: id } }, { delete: { id: draftId(id) } }];
+async function markCopyFailed(deps: StayDeps, dId: string, revision: string): Promise<void> {
+  await deps.writer.mutate([{ patch: { id: dId, ifRevisionID: revision, set: { [COPY_FAILED_FIELD]: true } } }]);
+}
+
+async function publish(
+  deps: StayDeps,
+  input: { id: string; published: StayDoc | null; live: Record<string, unknown>; draftRevision: string },
+): Promise<void> {
+  const { id, published, live, draftRevision } = input;
+  const mutations: Mutation[] = [
+    published ? { patch: { id, ifRevisionID: revisionOf(published), set: setOf(live) } } : { create: { ...live, _id: id } },
+    // Guards the draft on the revision this request wrote; the delete itself cannot carry a revision.
+    { patch: { id: draftId(id), ifRevisionID: draftRevision, set: { [COPY_FAILED_FIELD]: false } } },
+    { delete: { id: draftId(id) } },
+  ];
   await deps.writer.mutate(mutations);
 }
 
@@ -158,7 +219,7 @@ export async function createStay(orgId: string, request: CreateStayRequest, deps
   await assertImagesExist(deps, request);
   const id = deps.newId();
   const draft = buildNewStayDraft({ id, orgId, request }) as unknown as StayDoc;
-  const pair = await saveAndPublish(deps, { id, published: null, before: null, next: draft, publishNow: true });
+  const pair = await saveAndPublish(deps, { id, pair: { id, published: null, draft: null }, before: null, next: draft, publishNow: true });
   return respond(pair, deps.now(), true);
 }
 
@@ -168,20 +229,32 @@ export async function updateStay(orgId: string, id: string, request: UpdateStayR
   const before = pair.draft ?? pair.published;
   if (!before) throw new ApiError(404, "not_found");
   const next = { ...before, ...toSanityFields(request) } as StayDoc;
-  // A paused stay (a complete draft, nothing live) stays paused when edited; resuming is its own action.
-  const wasPaused = deriveStatus(pair, deps.now()).status === "paused";
-  const saved = await saveAndPublish(deps, { id: pair.id, published: pair.published, before, next, publishNow: !wasPaused });
+  // A paused stay (nothing live, the host's pause intent on its draft) stays paused however many edits
+  // it takes to get it valid; only resuming publishes it. The intent is stored, not derived from how
+  // complete the draft is, so a failed edit cannot lose it.
+  const paused = !pair.published && before[PAUSED_FIELD] === true;
+  const saved = await saveAndPublish(deps, { id: pair.id, pair, before, next, publishNow: !paused });
   return respond(saved, deps.now(), true);
 }
 
-/** Unpublishes a live stay. Refused while it has an upcoming booking. Pending draft edits are kept. */
+/**
+ * Unpublishes a live stay. Refused while it has an upcoming booking. Pending draft edits are kept. The
+ * pause is recorded on the draft (`pausedByHost`) and cleared only by resuming. One transaction, guarded
+ * on the revisions read: an edit that publishes or changes the stay meanwhile makes it fail with 409.
+ */
 export async function pauseStay(orgId: string, id: string, deps: StayDeps = stayDeps()): Promise<StayResponse> {
   const pair = await loadOwned(deps, orgId, id);
   if (!pair.published) throw new ApiError(409, "not_live");
   if (await deps.hasUpcomingBookings([pair.id])) throw new ApiError(409, "paused_with_bookings");
-  const draft = pair.draft ?? ({ ...pair.published, _id: draftId(pair.id) } as StayDoc);
-  await deps.writer.mutate([{ createOrReplace: toWritableDoc(draft, draftId(pair.id)) }, { delete: { id: pair.id } }]);
-  return respond({ id: pair.id, published: null, draft }, deps.now(), true);
+  const dId = draftId(pair.id);
+  const source = pair.draft ?? ({ ...pair.published, _id: dId } as StayDoc);
+  const paused = { ...toWritableDoc(source, dId), [PAUSED_FIELD]: true };
+  await deps.writer.mutate([
+    pair.draft ? { patch: { id: dId, ifRevisionID: revisionOf(pair.draft), set: { [PAUSED_FIELD]: true } } } : { create: paused },
+    { patch: { id: pair.id, ifRevisionID: revisionOf(pair.published), set: { [PAUSED_FIELD]: true } } },
+    { delete: { id: pair.id } },
+  ]);
+  return respond({ id: pair.id, published: null, draft: paused as unknown as StayDoc }, deps.now(), true);
 }
 
 /** Publishes a paused stay again, through the same checks as any save. */
@@ -189,7 +262,8 @@ export async function resumeStay(orgId: string, id: string, deps: StayDeps = sta
   const pair = await loadOwned(deps, orgId, id);
   if (pair.published) throw new ApiError(409, "already_live");
   if (!pair.draft) throw new ApiError(404, "not_found");
-  return respond(await saveAndPublish(deps, { id: pair.id, published: null, before: pair.draft, next: pair.draft, publishNow: true }), deps.now(), true);
+  const saved = await saveAndPublish(deps, { id: pair.id, pair, before: pair.draft, next: pair.draft, publishNow: true });
+  return respond(saved, deps.now(), true);
 }
 
 /** How many photos the stay holds now (its draft, else its published version), for the upload limit. */
