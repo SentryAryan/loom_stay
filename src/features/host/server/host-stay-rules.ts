@@ -164,9 +164,18 @@ export function toSanityFields(input: UpdateStayRequest): Record<string, unknown
   for (const key of simple) if (input[key] !== undefined) out[key] = input[key];
   if (input.location) out.location = { _type: "geopoint", lat: input.location.latitude, lng: input.location.longitude };
   if (input.images) {
-    out.images = input.images.map((image) => ({
+    // Sanity asset ids are content-addressed, so the same file picked twice has the same id. Drop
+    // repeats, then key every entry uniquely: `_key`s must be unique inside the array or the write
+    // is rejected, and a truncated hash alone would collide.
+    const seen = new Set<string>();
+    const unique = input.images.filter((image) => {
+      if (seen.has(image.assetId)) return false;
+      seen.add(image.assetId);
+      return true;
+    });
+    out.images = unique.map((image, index) => ({
       _type: "image",
-      _key: image.assetId.slice(6, 18),
+      _key: `${image.assetId.slice(6, 18)}-${index}`,
       asset: ref(image.assetId),
       alt: image.alt,
     }));

@@ -1,4 +1,5 @@
 import type { StayIssue, StayStatus } from "./types";
+import { BOUNDS } from "./stay-consts";
 
 // Host-facing text for stay statuses, the checks behind them, and whether an edit goes live at once.
 // Reasons the server sends are codes, never model text; these are the only sentences the host reads.
@@ -12,8 +13,8 @@ export interface IssueCopy {
 
 export type StayFormSection = "basics" | "place" | "guests" | "amenities" | "price" | "photos";
 
-const PRICE_MIN = 20;
-const PRICE_MAX = 5000;
+const PRICE_MIN = BOUNDS.nightlyPrice.min;
+const PRICE_MAX = BOUNDS.nightlyPrice.max;
 
 /** The sentence and section for one server issue code. `field` picks the section when it is ambiguous. */
 export function describeIssue(issue: StayIssue): IssueCopy {
@@ -31,7 +32,7 @@ export function describeIssue(issue: StayIssue): IssueCopy {
     case "too_many_photos":
       return { message: "Remove photos until you have 24 or fewer.", section: "photos" };
     case "photo_alt_missing":
-      return { message: "Add a short description to your first photo.", section: "photos" };
+      return { message: "Add a short description to every photo.", section: "photos" };
     case "location_invalid":
       return { message: "Add a valid latitude and longitude for the stay.", section: "place" };
     case "amenity_invalid":
@@ -158,5 +159,21 @@ export function saveButtonTitle(status: StayStatus | "new"): string {
       return "Save changes";
     default:
       return "Save and publish";
+  }
+}
+
+/** A host-facing sentence for a failed save, pause or resume. Known 409 codes get their own copy. */
+export function saveErrorMessage(code: string): string {
+  switch (code) {
+    case "network":
+      return "Check your connection and try again.";
+    case "paused_with_bookings":
+      return "This stay has an upcoming booking. Pause it after that booking, or cancel the booking first.";
+    case "already_live":
+      return "This stay is already live.";
+    case "not_live":
+      return "This stay is not live, so there is nothing to pause.";
+    default:
+      return "We couldn't save this. Try again.";
   }
 }

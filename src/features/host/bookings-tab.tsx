@@ -128,7 +128,7 @@ export function BookingsTab({ bookings, stays, today }: BookingsTabProps) {
       <View className="flex-row gap-2.5 rounded-2xl bg-tertiary-fixed px-3.5 py-3">
         <Ionicons name="information-circle-outline" size={20} color={colors.onTertiaryFixedVariant} />
         <AppText variant="bodySm" className="flex-1 text-on-tertiary-fixed-variant">
-          Nights and amount count bookings that start this month. Blocked dates are not included.
+          Nights count the nights that fall in this month; the amount counts bookings that start this month. Blocked dates are not included.
           {hidesNames ? " Guest names show only if your role can see guests." : ""}
         </AppText>
       </View>

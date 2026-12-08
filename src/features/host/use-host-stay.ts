@@ -5,6 +5,7 @@ import { posthog } from "@/config/posthog";
 
 import { hostClient } from "./host-client";
 import { blankStayForm, stayFormFromView, toStayRequest, type BuiltRequest, type StayForm, type StayFormErrors } from "./stay-form";
+import { saveErrorMessage } from "./stay-status";
 import type { HostCallResult, StayIssue, StayResponse, StayStatus } from "./types";
 
 // The state one stay screen needs: the form, the stay's status, save / pause / resume, and the poll
@@ -110,7 +111,7 @@ export function useHostStay(id: string | null): HostStayController {
 
   const applyResult = useCallback((result: HostCallResult<StayResponse>, isNew: boolean) => {
     if (!result.ok) {
-      setSaveError(result.code === "network" ? "Check your connection and try again." : "We couldn't save this. Try again.");
+      setSaveError(saveErrorMessage(result.code));
       return false;
     }
     setForm(stayFormFromView(result.data.stay));

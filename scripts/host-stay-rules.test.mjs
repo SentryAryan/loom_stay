@@ -289,3 +289,14 @@ test("a body is read into bytes, and refused as soon as it passes the limit even
   assert.ok(pulled < 10, `stopped reading after ${pulled} chunks`);
   assert.equal((await readBodyLimited(stream([new Uint8Array(10)]), 10)).byteLength, 10, "exactly the limit is fine");
 });
+
+test("repeated photos collapse to one and every image key is unique", () => {
+  const fields = toSanityFields({ images: [{ assetId: ASSET, alt: "a" }, { assetId: ASSET, alt: "b" }] });
+  assert.equal(fields.images.length, 1, "the same asset is kept once");
+  assert.equal(fields.images[0].alt, "a", "the first entry wins");
+
+  const two = "image-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-1000x1000-png";
+  // Two distinct assets whose truncated hash prefix collides must still get distinct keys.
+  const keyed = toSanityFields({ images: [{ assetId: ASSET, alt: "a" }, { assetId: two, alt: "b" }] });
+  assert.notEqual(keyed.images[0]._key, keyed.images[1]._key);
+});

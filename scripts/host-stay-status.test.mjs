@@ -6,10 +6,12 @@ import {
   describeIssue,
   fieldErrorsFrom,
   saveButtonTitle,
+  saveErrorMessage,
   saveNote,
   sectionForField,
   statusBanner,
 } from "../src/features/host/stay-status.ts";
+import { BOUNDS } from "../src/features/host/stay-consts.ts";
 
 test("every issue code maps to a sentence and a section", () => {
   const codes = [
@@ -79,4 +81,19 @@ test("the save button title follows the status", () => {
 test("the save note says when an edit goes live at once", () => {
   assert.match(saveNote(true), /right away/);
   assert.match(saveNote(false), /checks pass/);
+});
+
+test("the price sentence uses the real bounds and the alt-text sentence says every photo", () => {
+  const price = describeIssue({ code: "price_out_of_range" }).message;
+  assert.ok(price.includes(`$${BOUNDS.nightlyPrice.min}`), price);
+  assert.ok(price.includes(BOUNDS.nightlyPrice.max.toLocaleString("en-US")), price);
+  assert.match(describeIssue({ code: "photo_alt_missing" }).message, /every photo/);
+});
+
+test("failed save codes get a specific sentence, pause-with-bookings included", () => {
+  assert.match(saveErrorMessage("paused_with_bookings"), /upcoming booking/);
+  assert.match(saveErrorMessage("already_live"), /already live/);
+  assert.match(saveErrorMessage("not_live"), /not live/);
+  assert.match(saveErrorMessage("network"), /connection/);
+  assert.match(saveErrorMessage("whatever"), /try again/i);
 });

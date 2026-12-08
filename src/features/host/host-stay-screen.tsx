@@ -72,7 +72,13 @@ export function HostStayScreen({ id }: HostStayScreenProps) {
         added.push({ assetId: result.data.assetId, url: result.data.url ?? undefined, alt: "" });
       }
       if (added.length > 0) {
-        controller.editForm({ images: [...controller.form.images, ...added].slice(0, 24) });
+        const existing = new Set(controller.form.images.map((image) => image.assetId));
+        const fresh = added.filter((image) => {
+          if (existing.has(image.assetId)) return false;
+          existing.add(image.assetId);
+          return true;
+        });
+        controller.editForm({ images: [...controller.form.images, ...fresh].slice(0, 24) });
         posthog?.capture("host_stay_photo_added");
       }
     } finally {
