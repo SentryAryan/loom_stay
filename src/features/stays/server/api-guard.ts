@@ -5,7 +5,7 @@ import { hasPermission, readOrgClaims } from "../../host/server/host-claims";
 // Server only. Every API route starts with requireSignedIn, then enforceRateLimit, and answers
 // errors with errorResponse: a short code and a status, never model text, query text or a stack.
 
-export type ApiErrorStatus = 400 | 401 | 403 | 404 | 409 | 429 | 502 | 503;
+export type ApiErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 415 | 429 | 502 | 503;
 
 export class ApiError extends Error {
   readonly status: ApiErrorStatus;
