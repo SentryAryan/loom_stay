@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto'
 import {mkdirSync, readFileSync, writeFileSync, existsSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {checkCopy} from './copy-check.mjs'
+import {FATAL_COPY_ERROR, STAY_FACTS_PROJECTION, generateCheckedCopy} from '../../src/features/stays/server/stay-copy.ts'
 
 const args = process.argv.slice(2)
 const flag = (n) => args.includes(`--${n}`)
@@ -25,25 +26,19 @@ if (!token && !verifyOnly) {
 }
 const client = createClient({projectId: 'vxnms1ub', dataset: 'production', apiVersion: 'vX', useCdn: false, token})
 
-const FACTS = `{title, category, city, region, country, amenities, petsAllowed, maxGuests, bedrooms, beds, baths, nightlyPrice, cleaningFee, minNights, vibes}`
-const INSTRUCTION = `Write guest-facing copy for one rental stay, using only the facts in $facts.
-Rules:
-- Use only facts in $facts. Do not add numbers, places, amenities, views, distances, activities, services or events that are not in $facts.
-- Do not mention the host, policies, reviews, ratings or prices.
-- vibes only shape the tone. Never quote a vibe as a fact about the stay.
-- Mention pets only if petsAllowed is true.
-- summary: one line, at most 140 characters.
-- description: 2 to 4 sentences.
-- highlights: 3 to 6 short items, each one an amenity or a fact from $facts (for example "3 bedrooms").
-- Write in plain English, no marketing superlatives.`
-const CHECK_INSTRUCTION = `You check rental copy against facts. List every factual claim in $copy (a JSON object with summary, description, highlights), each with the key in $facts that supports it. A claim is supported only if $facts says it directly (an amenity id like hot-tub means a hot tub, lake-view means a lake view; counts must match). Tone words are not claims. Return JSON: {"claims":[{"text":string,"supportedBy":string|null}]}. Use null when no fact supports the claim.`
+const FACTS = STAY_FACTS_PROJECTION
 
 const statePath = out + 'state.json'
 const state = existsSync(statePath) ? JSON.parse(readFileSync(statePath, 'utf8')) : {calls: 0, stays: {}}
 const save = () => writeFileSync(statePath, JSON.stringify(state, null, 2))
 let calls = 0
 const call = async (fn) => {
-  if (state.calls >= maxCalls) throw new Error(`Agent Action budget reached (${state.calls}/${maxCalls})`)
+  if (state.calls >= maxCalls) {
+    // FATAL_COPY_ERROR makes generateCheckedCopy rethrow instead of recording a failed stay.
+    const error = new Error(`Agent Action budget reached (${state.calls}/${maxCalls})`)
+    error.name = FATAL_COPY_ERROR
+    throw error
+  }
   state.calls++
   calls++
   save()
@@ -56,6 +51,7 @@ const docs = await client.fetch(
 )
 console.log(`${docs.length} stays, mode: ${verifyOnly ? 'verify-only' : dryRun ? 'dry-run' : 'write'}, calls used so far ${state.calls}/${maxCalls}`)
 
+// Kept exactly as before: state.json hashes this shape, so a different one would regenerate every stay.
 const factsOf = ({_id, slug, summary, description, highlights, ...f}) => f
 const hashOf = (f) => createHash('sha256').update(JSON.stringify(f)).digest('hex').slice(0, 16)
 
@@ -80,48 +76,38 @@ for (const d of docs) {
     report.push({slug: d.slug, status: 'skipped (already passed)', layer: null, violations: []})
     continue
   }
-  let feedback = ''
   let result
-  for (let attempt = 0; attempt < 3 && !result?.passed; attempt++) {
-    try {
-      const gen = await call(() =>
-        client.agent.action.generate({
-          schemaId: '_.schemas.default',
-          targetDocument: {operation: 'edit', _id: d._id},
-          instruction: INSTRUCTION + feedback,
-          instructionParams: {facts: {type: 'groq', query: `*[_id == $id][0]${FACTS}`, params: {id: d._id}}},
-          target: [{path: 'summary', operation: 'set'}, {path: 'description', operation: 'set'}, {path: 'highlights', operation: 'set'}],
-          noWrite: true,
-        }),
-      )
-      const copy = {summary: gen.summary, description: gen.description, highlights: gen.highlights}
-      const l1 = checkCopy(facts, copy)
-      let violations = l1.violations.map((v) => `${v.rule}: ${v.text}`)
-      let layer = 1
-      if (l1.ok) {
-        layer = 2
-        const chk = await call(() =>
+  try {
+    const actions = {
+      generate: ({documentId, instruction, facts: f}) =>
+        call(() =>
+          client.agent.action.generate({
+            schemaId: '_.schemas.default',
+            targetDocument: {operation: 'edit', _id: documentId},
+            instruction,
+            instructionParams: {facts: {type: 'constant', value: JSON.stringify(f)}},
+            target: [{path: 'summary', operation: 'set'}, {path: 'description', operation: 'set'}, {path: 'highlights', operation: 'set'}],
+            noWrite: true,
+          }),
+        ),
+      claimCheck: ({instruction, facts: f, copy}) =>
+        call(() =>
           client.agent.action.prompt({
-            instruction: CHECK_INSTRUCTION,
-            instructionParams: {facts: {type: 'constant', value: JSON.stringify(facts)}, copy: {type: 'constant', value: JSON.stringify(copy)}},
+            instruction,
+            instructionParams: {facts: {type: 'constant', value: JSON.stringify(f)}, copy: {type: 'constant', value: JSON.stringify(copy)}},
             format: 'json',
           }),
-        )
-        violations = (chk.claims ?? []).filter((c) => !c.supportedBy).map((c) => `unsupported claim: ${c.text}`)
-        if (!Array.isArray(chk.claims)) violations.push('claim check returned no claims')
-      }
-      result = {passed: violations.length === 0, copy, violations, layer, attempts: attempt + 1}
-      if (!result.passed) feedback = `\nYour previous attempt was rejected for these problems, fix them and stay strictly within $facts:\n- ${violations.join('\n- ')}`
-    } catch (e) {
-      if (/budget reached/.test(e.message)) {
-        save()
-        writeFileSync(out + 'report.json', JSON.stringify(report, null, 2))
-        console.error(e.message)
-        process.exit(2)
-      }
-      result = {passed: false, copy: null, violations: [`error: ${e.message}`], layer: 0, attempts: attempt + 1}
-      break
+        ),
     }
+    result = await generateCheckedCopy({documentId: d._id, facts, actions})
+  } catch (e) {
+    if (e?.name === FATAL_COPY_ERROR) {
+      save()
+      writeFileSync(out + 'report.json', JSON.stringify(report, null, 2))
+      console.error(e.message)
+      process.exit(2)
+    }
+    throw e
   }
   if (result.passed && !dryRun) {
     await client.patch(d._id).set(result.copy).commit()
