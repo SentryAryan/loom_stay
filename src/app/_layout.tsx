@@ -149,6 +149,9 @@ function RootNavigator() {
       }}
     >
       <Stack.Screen name="sso-callback" options={{ headerShown: false }} />
+      <Stack.Screen name="accept-invite" options={{ headerShown: false }} />
+      {/* Right after sign-in the old URL has no screen for a moment; without this its header flashed "Not Found". */}
+      <Stack.Screen name="+not-found" options={{ headerShown: false }} />
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />

@@ -1,4 +1,4 @@
-import { useOrganization } from "@clerk/expo";
+import { useAuth, useOrganization } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -9,17 +9,23 @@ import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { TextField } from "@/components/text-field";
 import { posthog } from "@/config/posthog";
+import { hostClient } from "@/features/host/host-client";
 import { canManageTeam, ROLE_OPTIONS, type HostRole } from "@/features/host/host-format";
 import { SheetHeader } from "@/features/stays/sheet-header";
 import { useThemeColors } from "@/theme";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INVITE_FAILED = "We couldn't send that invitation. Check the address and try again.";
+const INVITE_MESSAGES: Record<string, string> = {
+  already_invited: "That address already has a pending invitation. Revoke it first to send a new one.",
+  already_member: "That person is already on your team.",
+};
 
 // Invite sheet: an email and one role. Clerk sends the invitation and checks that the caller is an admin.
 export default function Invite() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const { getToken } = useAuth();
   const { organization, membership, invitations } = useOrganization({ invitations: { status: ["pending"] } });
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<HostRole>("org:manager");
@@ -33,16 +39,15 @@ export default function Invite() {
     if (!organization || !isValid) return;
     setIsSending(true);
     setError(null);
-    try {
-      await organization.inviteMembers({ emailAddresses: [trimmed], role });
-      posthog?.capture("host_invite_sent", { role });
-      await invitations?.revalidate?.();
-      router.back();
-    } catch {
-      setError(INVITE_FAILED);
-    } finally {
-      setIsSending(false);
+    const result = await hostClient.invite(() => getToken({ skipCache: true }), { emailAddress: trimmed, role });
+    setIsSending(false);
+    if (!result.ok) {
+      setError(INVITE_MESSAGES[result.code] ?? INVITE_FAILED);
+      return;
     }
+    posthog?.capture("host_invite_sent", { role });
+    await invitations?.revalidate?.().catch(() => undefined);
+    router.back();
   }
 
   if (organization && !canManageTeam(membership?.role)) {

@@ -158,8 +158,8 @@ export default function Home() {
             <Animated.View
               key={stay.id}
               entering={hasFiltered ? FadeIn.duration(FILTER_FADE_IN_MS) : undefined}
-              exiting={FadeOut.duration(FILTER_FADE_OUT_MS)}
-              layout={isReducedMotion ? undefined : LinearTransition.duration(LIST_REFLOW_MS)}
+              exiting={hasFiltered ? FadeOut.duration(FILTER_FADE_OUT_MS) : undefined}
+              layout={isReducedMotion || !hasFiltered ? undefined : LinearTransition.duration(LIST_REFLOW_MS)}
             >
               <StayCard stay={stay} onPress={() => openStay(stay.id, "home")} />
             </Animated.View>
