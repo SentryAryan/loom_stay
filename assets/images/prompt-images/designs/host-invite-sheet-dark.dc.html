@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Invite a member sheet (dark)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="--surface: #131315; --surface-container-lowest: #0e0e10; --surface-container-low: #1b1b1d; --surface-container: #201f21; --surface-container-high: #2a2a2c; --on-surface: #e5e1e4; --on-surface-variant: #e5bdbe; --outline: #ac8889; --outline-variant: #5c3f41; --primary-container: #ff5169; --on-primary-container: #5b0016; --primary-fixed: #ffdada; --on-primary-fixed: #40000d; --tertiary-fixed: #80f9bd; --tertiary-fixed-low: #bffcde; --on-tertiary-fixed: #002113; --on-tertiary-fixed-variant: #005234; --secondary-container: #feb300; --on-secondary-container: #6a4800; --success: #62dca3; --success-container: #003823; --on-success: #62dca3; --error-container: #93000a; --on-error-container: #ffdad6; --scrim: rgba(18,18,20,0.8); --shadow: rgba(0,0,0,0.5); position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: var(--surface); color: var(--on-surface); padding: 20px 16px 0 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+
+<div style="display: flex; align-items: center; gap: 12px">
+<button aria-label="Back" style="width: 48px; height: 48px; border: 0; border-radius: 9999px; background: var(--surface-container); color: var(--on-surface); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button aria-label="Switch company" style="flex: 1; min-width: 0; height: 52px; border: 1px solid var(--outline-variant); border-radius: 9999px; background: var(--surface-container-lowest); color: var(--on-surface); display: flex; align-items: center; gap: 10px; padding: 0 14px 0 8px; text-align: left; box-shadow: 0 2px 8px var(--shadow)">
+<div style="width: 36px; height: 36px; border-radius: 9999px; background: var(--primary-fixed); color: var(--on-primary-fixed); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; flex-shrink: 0">LS</div>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 15px; line-height: 20px; font-weight: 700; letter-spacing: -0.075px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Lakeside Stays</span><span style="font-size: 12px; line-height: 16px; color: var(--on-surface-variant)">Host dashboard</span></span>
+<svg aria-hidden="true" viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><path d="M6 9l6 6 6-6"/></svg>
+</button>
+</div>
+<div role="tablist" style="height: 44px; border-radius: 9999px; background: var(--surface-container); padding: 4px; display: flex; gap: 4px"><div style="flex: 1; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; letter-spacing: 0.13px; color: var(--on-surface-variant)">Stays</div><div style="flex: 1; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; letter-spacing: 0.13px; color: var(--on-surface-variant)">Bookings</div><div style="flex: 1; height: 36px; border-radius: 9999px; background: var(--surface-container-lowest); color: var(--on-surface); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; letter-spacing: 0.13px; box-shadow: 0 2px 8px var(--shadow)">Team</div></div>
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px"><div style="font-size: 17px; line-height: 22px; font-weight: 700; letter-spacing: -0.17px; padding: 0 4px">Members · 4</div></div>
+<div style="background: var(--surface-container-lowest); border-radius: 16px; border: 1px solid var(--outline-variant); overflow: hidden">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px">
+<div style="width: 44px; height: 44px; border-radius: 9999px; background: var(--surface-container-high); color: var(--on-surface); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; flex-shrink: 0">JS</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 15px; line-height: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Joanna Smith <span style="font-weight: 500; color: var(--on-surface-variant)">(you)</span></div>
+<div style="font-size: 12px; line-height: 16px; color: var(--on-surface-variant)">joanna@lakeside.example</div>
+</div>
+<span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 9999px; background: var(--primary-fixed); color: var(--on-primary-fixed); font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: 0.22px">Admin</span>
+<button aria-label="Member actions" style="width: 36px; height: 36px; border: 0; border-radius: 9999px; background: transparent; color: var(--on-surface-variant); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
+</div><div style="height: 1px; margin: 0 16px; background: var(--outline-variant)"></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px">
+<div style="width: 44px; height: 44px; border-radius: 9999px; background: var(--surface-container-high); color: var(--on-surface); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; flex-shrink: 0">PN</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 15px; line-height: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Priya Nair</div>
+<div style="font-size: 12px; line-height: 16px; color: var(--on-surface-variant)">priya@lakeside.example</div>
+</div>
+<span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 9999px; background: var(--tertiary-fixed); color: var(--on-tertiary-fixed); font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: 0.22px">Manager</span>
+<button aria-label="Member actions" style="width: 36px; height: 36px; border: 0; border-radius: 9999px; background: transparent; color: var(--on-surface-variant); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
+</div><div style="height: 1px; margin: 0 16px; background: var(--outline-variant)"></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px">
+<div style="width: 44px; height: 44px; border-radius: 9999px; background: var(--surface-container-high); color: var(--on-surface); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; flex-shrink: 0">TB</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 15px; line-height: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Tom Becker</div>
+<div style="font-size: 12px; line-height: 16px; color: var(--on-surface-variant)">tom@lakeside.example</div>
+</div>
+<span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 9999px; background: var(--surface-container-high); color: var(--on-surface); font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: 0.22px">Member</span>
+<button aria-label="Member actions" style="width: 36px; height: 36px; border: 0; border-radius: 9999px; background: transparent; color: var(--on-surface-variant); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
+</div><div style="height: 1px; margin: 0 16px; background: var(--outline-variant)"></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px">
+<div style="width: 44px; height: 44px; border-radius: 9999px; background: var(--surface-container-high); color: var(--on-surface); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; flex-shrink: 0">LO</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 15px; line-height: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Lena Ortiz</div>
+<div style="font-size: 12px; line-height: 16px; color: var(--on-surface-variant)">lena@lakeside.example</div>
+</div>
+<span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 9999px; background: var(--surface-container-high); color: var(--on-surface); font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: 0.22px">Member</span>
+<button aria-label="Member actions" style="width: 36px; height: 36px; border: 0; border-radius: 9999px; background: transparent; color: var(--on-surface-variant); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
+</div></div>
+<button style="width: 100%; height: 56px; border: 0; border-radius: 9999px; background: var(--primary-container); color: var(--on-primary-container); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; "><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><path d="M12 5v14M5 12h14"/></svg> Invite a member</button></div>
+<div style="position: absolute; inset: 0; background: var(--scrim)"></div>
+<div role="dialog" aria-label="Invite a member" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 24px 24px 0 0; border-top: 1px solid var(--outline-variant); box-shadow: 0 -8px 32px var(--shadow); padding: 10px 16px 28px; display: flex; flex-direction: column; gap: 14px">
+<div style="width: 36px; height: 4px; border-radius: 9999px; background: var(--outline); align-self: center"></div>
+<div style="display: flex; align-items: center; justify-content: space-between"><div style="font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.3px">Invite to Lakeside Stays</div><button aria-label="Close" style="width: 36px; height: 36px; border: 0; border-radius: 9999px; background: var(--surface-container); color: var(--on-surface); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div style="height: 56px; border-radius: 12px; background: var(--surface-container-lowest); border: 2px solid var(--on-surface); padding: 8px 16px; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box"><span style="font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: 0.22px; color: var(--on-surface-variant)">Email address</span><span style="font-size: 16px; line-height: 22px">sam@lakeside.example</span></div>
+<div style="font-size: 13px; line-height: 16px; font-weight: 700; letter-spacing: 0.13px; padding: 0 4px">Role</div>
+
+<div style="display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 16px; border: 1px solid var(--outline); background: var(--surface-container-lowest); min-height: 52px; box-sizing: border-box">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><div style="font-size: 16px; line-height: 22px; font-weight: 700">Admin</div><div style="font-size: 12px; line-height: 16px; color: var(--on-surface-variant)">Manages the team and sees everything</div></div>
+<div style="width: 22px; height: 22px; border-radius: 9999px; box-sizing: border-box; border: 2px solid var(--outline); background: transparent; color: var(--surface); display: flex; align-items: center; justify-content: center"></div>
+</div>
+
+<div style="display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 16px; border: 2px solid var(--on-surface); background: var(--surface-container-lowest); min-height: 52px; box-sizing: border-box">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><div style="font-size: 16px; line-height: 22px; font-weight: 700">Manager</div><div style="font-size: 12px; line-height: 16px; color: var(--on-surface-variant)">Sees stays, bookings and guest names</div></div>
+<div style="width: 22px; height: 22px; border-radius: 9999px; box-sizing: border-box; border: 2px solid var(--on-surface); background: var(--on-surface); color: var(--surface); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+</div>
+
+<div style="display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 16px; border: 1px solid var(--outline); background: var(--surface-container-lowest); min-height: 52px; box-sizing: border-box">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><div style="font-size: 16px; line-height: 22px; font-weight: 700">Member</div><div style="font-size: 12px; line-height: 16px; color: var(--on-surface-variant)">Sees stays and bookings, not guest names</div></div>
+<div style="width: 22px; height: 22px; border-radius: 9999px; box-sizing: border-box; border: 2px solid var(--outline); background: transparent; color: var(--surface); display: flex; align-items: center; justify-content: center"></div>
+</div>
+<button style="width: 100%; height: 56px; border: 0; border-radius: 9999px; background: var(--primary-container); color: var(--on-primary-container); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; ">Send invitation</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -14,6 +14,7 @@ import { ProfileHeader } from "@/features/account/profile-header";
 import { initialsFor, readLocation } from "@/features/account/profile-helpers";
 import { PLACEHOLDER_BADGE, PLACEHOLDER_RATING } from "@/features/account/profile-placeholders";
 import { StatsCard } from "@/features/account/stats-card";
+import { HostingCard } from "@/features/host/hosting-card";
 import { DisclosureCard } from "@/features/stay-details/disclosure-card";
 import { useBookings } from "@/features/booking/use-bookings";
 import { useFavorites } from "@/features/stays/favorites";
@@ -119,6 +120,8 @@ export default function Profile() {
           { label: "Rating", value: PLACEHOLDER_RATING, showStar: true },
         ]}
       />
+
+      <HostingCard />
 
       <MenuSection title="Account" items={accountItems} />
       <MenuSection title="Preferences" items={preferenceItems} />

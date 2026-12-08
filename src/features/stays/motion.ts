@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { Easing, FadeIn, Keyframe, useReducedMotion } from "react-native-reanimated";
 
 // Shared motion for the stays screens. Strong ease-out for anything entering, short and small:
@@ -11,6 +12,10 @@ const RISE_PX = 8;
 /** `order` is the section's position on the screen; later sections start later. */
 export function useEnterAnimation(order: number) {
   const isReducedMotion = useReducedMotion();
+
+  // On web, entering animations that start while the screen is still mounting after sign-in could
+  // stay at opacity 0 (whole sections missing until a refresh), so web just shows the content.
+  if (Platform.OS === "web") return undefined;
 
   // Reduced motion keeps the fade (it explains the change) and drops the movement.
   if (isReducedMotion) return FadeIn.duration(150);

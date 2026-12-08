@@ -22,7 +22,7 @@ import { isDeleteResumePending } from "@/features/account/resume-delete";
 import { tokenCache } from "@/features/auth/token-cache";
 import { FavoritesProvider } from "@/features/stays/favorites";
 import { SearchStateProvider } from "@/features/stays/search-state";
-import { FILTER_DETENT, SORT_DETENT } from "@/features/stays/sheet-detents";
+import { FILTER_DETENT, INVITE_DETENT, SORT_DETENT } from "@/features/stays/sheet-detents";
 import { useResolvedScheme, useThemePreference } from "@/features/theme/theme-preference";
 import { useThemeColors } from "@/theme";
 
@@ -149,6 +149,9 @@ function RootNavigator() {
       }}
     >
       <Stack.Screen name="sso-callback" options={{ headerShown: false }} />
+      <Stack.Screen name="accept-invite" options={{ headerShown: false }} />
+      {/* Right after sign-in the old URL has no screen for a moment; without this its header flashed "Not Found". */}
+      <Stack.Screen name="+not-found" options={{ headerShown: false }} />
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
@@ -160,10 +163,16 @@ function RootNavigator() {
         <Stack.Screen name="ask/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="book/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="account/personal-info" options={{ headerShown: false }} />
+        <Stack.Screen name="host/index" options={{ headerShown: false }} />
+        <Stack.Screen name="host/create" options={{ headerShown: false }} />
         {/* Bottom sheets opened from the Search tab. Android draws no native header in a sheet. */}
         <Stack.Screen
           name="filters"
           options={{ ...sheetOptions, sheetAllowedDetents: [FILTER_DETENT], contentStyle: { backgroundColor: colors.surface } }}
+        />
+        <Stack.Screen
+          name="host/invite"
+          options={{ ...sheetOptions, sheetAllowedDetents: [INVITE_DETENT], contentStyle: { backgroundColor: colors.surface } }}
         />
         <Stack.Screen
           name="sort"

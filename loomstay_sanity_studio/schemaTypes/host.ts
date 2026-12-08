@@ -31,6 +31,14 @@ export const host = defineType({
     defineField({name: 'hostingSince', title: 'Hosting since (year)', type: 'number', validation: (r) => r.integer().min(2008)}),
     defineField({name: 'languages', type: 'array', of: [{type: 'string'}], options: {layout: 'tags'}}),
     defineField({name: 'bio', type: 'text', rows: 3}),
+    defineField({
+      name: 'clerkOrgId',
+      title: 'Clerk organization id',
+      description:
+        'Links this host to the Clerk organization (org_...) whose members manage its stays. Paste the id from the Clerk dashboard, or set it with scripts/link-host-org.mjs. The dataset is public, so this id is readable; access is decided by the signed-in session, not by knowing it.',
+      type: 'string',
+      validation: (r) => r.regex(/^org_[A-Za-z0-9]+$/, {name: 'Clerk organization id'}),
+    }),
   ],
   preview: {select: {title: 'name', subtitle: 'responseTime', media: 'photo'}},
 })

@@ -14,6 +14,16 @@ export function isRecentSession(createdAtMs: number, nowMs: number = Date.now())
   return nowMs - createdAtMs <= RECENT_SESSION_MS;
 }
 
+/**
+ * An admin who is the only admin left in a host company cannot delete their account while the company
+ * still has a team (someone must take over first) or while any of its stays has a booking ahead.
+ * `otherMemberRoles` are the roles of every other member of that company.
+ */
+export function organizationBlocksDeletion(input: { otherMemberRoles: readonly string[]; hasUpcomingBookings: boolean }): boolean {
+  if (input.otherMemberRoles.includes("org:admin")) return false;
+  return input.otherMemberRoles.length > 0 || input.hasUpcomingBookings;
+}
+
 export type DeleteProof = "password" | "recent_session" | "password_required";
 
 /**

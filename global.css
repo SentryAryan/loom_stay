@@ -65,6 +65,7 @@
   --color-surface-variant: var(--surface-variant);
   --color-success: var(--success);
   --color-success-container: var(--success-container);
+  --color-on-success-container: var(--on-success-container);
   --color-warning: var(--warning);
   --color-warning-container: var(--warning-container);
   --color-info: var(--info);
@@ -156,6 +157,8 @@
   --surface-variant: #e4e1e8;
   --success: #10b981;
   --success-container: #d1fae5;
+  /* Proposed: text on success-container (the design systems list #065F46; no token existed). */
+  --on-success-container: #065f46;
   --warning: #f59e0b;
   --warning-container: #fef3c7;
   --info: #3b82f6;
@@ -224,6 +227,7 @@
     --surface-variant: #353437;
     --success: #62dca3;
     --success-container: #003823;
+    --on-success-container: #62dca3;
     --warning: #ffd798;
     --warning-container: #422c00;
     --info: #bec6e0;

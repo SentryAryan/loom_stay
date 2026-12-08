@@ -1,5 +1,7 @@
 import { verifyToken } from "@clerk/backend";
 
+import { hasPermission, readOrgClaims } from "../../host/server/host-claims";
+
 // Server only. Every API route starts with requireSignedIn, then enforceRateLimit, and answers
 // errors with errorResponse: a short code and a status, never model text, query text or a stack.
 
@@ -14,6 +16,8 @@ export class ApiError extends Error {
   }
 }
 
+const HOST_ACCESS_PER_MINUTE = 120;
+
 /** Checks the Clerk session token and returns the user id. */
 export async function requireSignedIn(request: Request): Promise<string> {
   return (await requireSession(request)).userId;
@@ -21,6 +25,30 @@ export async function requireSignedIn(request: Request): Promise<string> {
 
 /** Same check, also returning the session id (the `sid` claim) for routes that look at the session. */
 export async function requireSession(request: Request): Promise<{ userId: string; sessionId: string | null }> {
+  const { userId, sessionId } = await verifyBearer(request);
+  return { userId, sessionId };
+}
+
+/**
+ * Host routes: a signed-in guest whose active organization has the permission. 401 when signed out,
+ * 403 when there is no active organization or the role lacks the permission. The organization id
+ * comes only from the verified token, never from the request.
+ */
+export async function requireHostSession(
+  request: Request,
+  permission: string,
+): Promise<{ userId: string; orgId: string; role: string; permissions: ReadonlySet<string> }> {
+  const { userId, claims } = await verifyBearer(request);
+  // Limited before the permission check so a guest with no organization cannot hammer the 403 path.
+  enforceRateLimit(userId, "host-access", HOST_ACCESS_PER_MINUTE);
+  const org = readOrgClaims(claims);
+  if (!org || !hasPermission(org, permission)) throw new ApiError(403, "forbidden");
+  return { userId, orgId: org.orgId, role: org.role, permissions: org.permissions };
+}
+
+async function verifyBearer(
+  request: Request,
+): Promise<{ userId: string; sessionId: string | null; claims: Record<string, unknown> }> {
   const header = request.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
   const secretKey = process.env.CLERK_SECRET_KEY;
@@ -39,7 +67,8 @@ export async function requireSession(request: Request): Promise<{ userId: string
   const subject = verified.data?.sub ?? verified.sub;
   if (typeof subject !== "string" || !subject) throw new ApiError(401, "unauthorized");
   const sid = verified.data?.sid ?? verified.sid;
-  return { userId: subject, sessionId: typeof sid === "string" ? sid : null };
+  const claims = (verified.data ?? verified) as Record<string, unknown>;
+  return { userId: subject, sessionId: typeof sid === "string" ? sid : null, claims };
 }
 
 // Per server instance and best effort (a serverless host may run several instances), so it stops
