@@ -14,7 +14,8 @@ export const host = defineType({
       name: 'responseRate',
       title: 'Response rate (%)',
       type: 'number',
-      validation: (r) => r.required().integer().min(0).max(100),
+      // Optional: a host created from the app has no response history yet, and nothing is invented for it.
+      validation: (r) => r.integer().min(0).max(100),
     }),
     defineField({
       name: 'responseTime',
@@ -26,7 +27,6 @@ export const host = defineType({
           {title: 'Within a day', value: 'within-a-day'},
         ],
       },
-      validation: (r) => r.required(),
     }),
     defineField({name: 'hostingSince', title: 'Hosting since (year)', type: 'number', validation: (r) => r.integer().min(2008)}),
     defineField({name: 'languages', type: 'array', of: [{type: 'string'}], options: {layout: 'tags'}}),

@@ -28,4 +28,10 @@ export interface HostBooking {
   guestFirstName: string | null;
 }
 
-export type HostCallResult<T> = { ok: true; data: T } | { ok: false; code: string };
+// `organizationId` rides along on a failed company creation whose organization already exists, so a retry finishes it.
+export type HostCallResult<T> = { ok: true; data: T } | { ok: false; code: string; organizationId?: string };
+
+export interface HostCompanyCreated {
+  organizationId: string;
+  hostId: string;
+}
