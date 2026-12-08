@@ -165,6 +165,9 @@ function RootNavigator() {
         <Stack.Screen name="account/personal-info" options={{ headerShown: false }} />
         <Stack.Screen name="host/index" options={{ headerShown: false }} />
         <Stack.Screen name="host/create" options={{ headerShown: false }} />
+        <Stack.Screen name="host/stay/new" options={{ headerShown: false }} />
+        <Stack.Screen name="host/stay/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="host/stay/[id]/blocked" options={{ headerShown: false }} />
         {/* Bottom sheets opened from the Search tab. Android draws no native header in a sheet. */}
         <Stack.Screen
           name="filters"

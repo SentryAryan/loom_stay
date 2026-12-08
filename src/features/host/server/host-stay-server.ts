@@ -210,6 +210,54 @@ export async function listStayStatuses(orgId: string, deps: StayDeps = stayDeps(
   return groupStays(docs).map((pair) => respond(pair, deps.now()));
 }
 
+export interface HostStayListItem {
+  id: string;
+  title?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  category?: string;
+  rating?: number;
+  reviewCount?: number;
+  pricePerNight?: number;
+  imageUri?: string;
+  imageAlt?: string;
+  status: StayStatus;
+  issues: StayIssue[];
+  isLive: boolean;
+}
+
+/** The Stays tab's rows: each owned stay's card fields plus its status. Built from the raw pair so a
+ *  draft with no photo still lists, reading its picture from the first image it has. */
+export async function listStaySummaries(orgId: string, deps: StayDeps = stayDeps()): Promise<HostStayListItem[]> {
+  const docs = await deps.writer.query<StayDoc[]>(HOST_OWNED_STAYS_RAW_QUERY, { orgId });
+  return groupStays(docs).map((pair) => {
+    const doc = pair.draft ?? pair.published;
+    if (!doc) throw new ApiError(404, "not_found");
+    const view = toStayView(pair.id, doc);
+    const firstImage = doc.images?.[0];
+    const assetRef = firstImage?.asset?._ref;
+    const imageUri = assetRef ? imageUrlFor(assetRef, SANITY_PROJECT_ID, SANITY_DATASET) : null;
+    const { status, issues, isLive } = deriveStatus(pair, deps.now());
+    return {
+      id: view.id,
+      title: view.title,
+      city: view.city,
+      state: view.region,
+      country: view.country,
+      category: view.category,
+      rating: view.rating,
+      reviewCount: view.reviewCount,
+      pricePerNight: view.nightlyPrice,
+      imageUri: imageUri ?? undefined,
+      imageAlt: firstImage?.alt,
+      status,
+      issues,
+      isLive,
+    };
+  });
+}
+
 export async function getStay(orgId: string, id: string, deps: StayDeps = stayDeps()): Promise<StayResponse> {
   return respond(await loadOwned(deps, orgId, id), deps.now());
 }

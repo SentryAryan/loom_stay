@@ -6,7 +6,6 @@ import { bookingStore } from "../../booking/server/booking-store";
 import {
   firstNameOf,
   HOST_OWNED_PROPERTY_IDS_QUERY,
-  HOST_STAYS_QUERY,
   propertyIdsToQuery,
   toHostBooking,
   type HostBooking,
@@ -34,10 +33,6 @@ async function sanityQuery<T>(query: string, params: Record<string, string>): Pr
   const body = (await res.json().catch(() => null)) as { result?: T } | null;
   if (!body || body.result === undefined) throw new ApiError(502, "unavailable");
   return body.result;
-}
-
-export async function listOwnedStays(orgId: string): Promise<unknown[]> {
-  return sanityQuery<unknown[]>(HOST_STAYS_QUERY, { orgId });
 }
 
 export async function listOwnedPropertyIds(orgId: string): Promise<string[]> {

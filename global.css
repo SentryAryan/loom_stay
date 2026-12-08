@@ -68,8 +68,11 @@
   --color-on-success-container: var(--on-success-container);
   --color-warning: var(--warning);
   --color-warning-container: var(--warning-container);
+  --color-on-warning-container: var(--on-warning-container);
   --color-info: var(--info);
-  --color-info-container: var(--info-container);  --color-scrim: var(--scrim);
+  --color-info-container: var(--info-container);
+  --color-on-info-container: var(--on-info-container);
+  --color-scrim: var(--scrim);
   --color-glass: var(--glass);
   --color-on-scrim: var(--on-scrim);
   --color-glass-dark: var(--glass-dark);
@@ -161,8 +164,10 @@
   --on-success-container: #065f46;
   --warning: #f59e0b;
   --warning-container: #fef3c7;
+  --on-warning-container: #92400e;
   --info: #3b82f6;
   --info-container: #dbeafe;
+  --on-info-container: #1e40af;
   --scrim: rgba(15, 23, 42, 0.62);
   /* Proposed (not in the reference): translucent pill on photos, and text on the scrim chip. */
   --glass: rgba(255, 255, 255, 0.8);
@@ -230,8 +235,10 @@
     --on-success-container: #62dca3;
     --warning: #ffd798;
     --warning-container: #422c00;
+    --on-warning-container: #ffd798;
     --info: #bec6e0;
     --info-container: #3f465c;
+    --on-info-container: #dfe5ff;
     --scrim: rgba(18, 18, 20, 0.8);
     --glass: rgba(19, 19, 21, 0.72);
     --on-scrim: #ffffff;

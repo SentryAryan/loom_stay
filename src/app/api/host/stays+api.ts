@@ -1,18 +1,17 @@
-import { listOwnedStays } from "@/features/host/server/host-server";
-import { createStay } from "@/features/host/server/host-stay-server";
 import { canEditStays, createStaySchema } from "@/features/host/server/host-stay-rules";
+import { createStay, listStaySummaries } from "@/features/host/server/host-stay-server";
 import { ApiError, enforceRateLimit, errorResponse, requireHostSession } from "@/features/stays/server/api-guard";
 
 const REQUESTS_PER_MINUTE = 30;
 const WRITES_PER_MINUTE = 10;
 
-// GET -> the stays the caller's active organization owns. The organization comes only from the
-// verified token; it takes org:stays:read.
+// GET -> the stays the caller's active organization owns, each with its status. The organization comes
+// only from the verified token; it takes org:stays:read.
 export async function GET(request: Request): Promise<Response> {
   try {
     const { userId, orgId } = await requireHostSession(request, "org:stays:read");
     enforceRateLimit(userId, "host-stays", REQUESTS_PER_MINUTE);
-    return Response.json({ stays: await listOwnedStays(orgId) });
+    return Response.json({ stays: await listStaySummaries(orgId) });
   } catch (error) {
     return errorResponse(error);
   }

@@ -15,6 +15,7 @@ import { AppText } from "@/components/app-text";
 import { useThemeColors } from "@/theme";
 
 import { amenityLabels, type AmenityId, type Stay } from "./stays";
+import { NewChipSmall } from "./new-chip";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -49,6 +50,8 @@ export function StayRow({ stay, highlightAmenities = [], isFavorite, onToggleFav
   const isReducedMotion = useReducedMotion();
   const heartScale = useSharedValue(1);
   const heartStyle = useAnimatedStyle(() => ({ transform: [{ scale: heartScale.get() }] }));
+  const isNew = stay.reviewCount === 0;
+  const ratingLabel = isNew ? "no reviews yet" : `rated ${stay.rating}`;
 
   function handleHeart() {
     onToggleFavorite(stay.id);
@@ -66,7 +69,7 @@ export function StayRow({ stay, highlightAmenities = [], isFavorite, onToggleFav
     <View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${stay.title}, ${stay.city}, ${stay.state}, rated ${stay.rating}, $${stay.pricePerNight} a night`}
+        accessibilityLabel={`${stay.title}, ${stay.city}, ${stay.state}, ${ratingLabel}, $${stay.pricePerNight} a night`}
         onPress={onPress}
         className="flex-row gap-3.5 px-md transition-transform duration-150 active:scale-[0.98]"
       >
@@ -92,13 +95,19 @@ export function StayRow({ stay, highlightAmenities = [], isFavorite, onToggleFav
             </AppText>
           </View>
           <View className="flex-row items-center gap-1.5">
-            <Ionicons name="star" size={16} color={colors.secondaryContainer} />
-            <AppText variant="headlineSm" numeric>
-              {stay.rating.toFixed(1)}
-            </AppText>
-            <AppText variant="bodyMd" numeric className="text-on-surface-variant">
-              ({stay.reviewCount})
-            </AppText>
+            {isNew ? (
+              <NewChipSmall />
+            ) : (
+              <>
+                <Ionicons name="star" size={16} color={colors.secondaryContainer} />
+                <AppText variant="headlineSm" numeric>
+                  {stay.rating.toFixed(1)}
+                </AppText>
+                <AppText variant="bodyMd" numeric className="text-on-surface-variant">
+                  ({stay.reviewCount})
+                </AppText>
+              </>
+            )}
           </View>
           <View className="flex-row flex-wrap gap-1.5 pt-0.5">
             {tags.map((amenity) => (
