@@ -26,6 +26,11 @@ export function canManageTeam(role: string | null | undefined): boolean {
   return role === "org:admin";
 }
 
+/** Admins and managers edit stays, pause/resume and block dates; members stay read-only. */
+export function canEditStays(role: string | null | undefined): boolean {
+  return role === "org:admin" || role === "org:manager";
+}
+
 /** What a failed host call says. Never the server's own words, only these. */
 export function hostErrorMessage(code: string): string {
   if (code === "forbidden") return "Your role can't see this. Ask an admin to change your role.";

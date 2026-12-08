@@ -6,7 +6,9 @@ import { AppText } from "@/components/app-text";
 import { useThemeColors } from "@/theme";
 
 import { bookingGuestLine, formatHostAmount, formatStayRange, isUpcomingBooking } from "./host-format";
+import { computeOverview, type HostOverview } from "./host-overview";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "./host-states";
+import type { ChargeCurrency } from "../booking/charge";
 import type { HostBooking, HostStay } from "./types";
 import type { HostResource } from "./use-host-data";
 
@@ -16,6 +18,25 @@ interface BookingsTabProps {
   bookings: HostResource<{ bookings: HostBooking[] }> & { retry: () => void };
   stays: HostResource<{ stays: HostStay[] }>;
   today: string;
+}
+
+/** The amount tile's value: the one currency's total, or the first when a host bills in more than one. */
+function amountLabel(amounts: HostOverview["amountThisMonth"]): string {
+  if (amounts.length === 0) return "–";
+  return formatHostAmount(amounts[0].amountMinor, amounts[0].currency as ChargeCurrency);
+}
+
+function OverviewTile({ value, label, className = "" }: { value: string; label: string; className?: string }) {
+  return (
+    <View className={`items-center rounded-2xl border border-outline-variant bg-surface-container-lowest px-2 py-3 ${className}`}>
+      <AppText variant="headlineLg" numeric>
+        {value}
+      </AppText>
+      <AppText variant="bodySm" className="text-center text-on-surface-variant">
+        {label}
+      </AppText>
+    </View>
+  );
 }
 
 function FilterChip({ label, isActive, onPress }: { label: string; isActive: boolean; onPress: () => void }) {
@@ -70,6 +91,7 @@ export function BookingsTab({ bookings, stays, today }: BookingsTabProps) {
 
   const titles = new Map((stays.status === "ready" ? stays.data.stays : []).map((stay) => [stay.id, stay.title ?? "Stay"]));
   const all = bookings.data.bookings;
+  const overview = computeOverview(all, today);
   // Upcoming first-come first (soonest stay on top); past, the most recent stay on top.
   const shown =
     filter === "upcoming"
@@ -79,6 +101,11 @@ export function BookingsTab({ bookings, stays, today }: BookingsTabProps) {
 
   return (
     <View className="gap-3">
+      <View className="flex-row gap-2.5">
+        <OverviewTile value={String(overview.upcoming)} label="Upcoming" />
+        <OverviewTile value={String(overview.nightsThisMonth)} label="Nights this month" />
+        <OverviewTile value={amountLabel(overview.amountThisMonth)} label="This month" className="flex-[1.25]" />
+      </View>
       <View className="flex-row gap-2">
         <FilterChip label="Upcoming" isActive={filter === "upcoming"} onPress={() => setFilter("upcoming")} />
         <FilterChip label="Past" isActive={filter === "past"} onPress={() => setFilter("past")} />
@@ -101,7 +128,8 @@ export function BookingsTab({ bookings, stays, today }: BookingsTabProps) {
       <View className="flex-row gap-2.5 rounded-2xl bg-tertiary-fixed px-3.5 py-3">
         <Ionicons name="information-circle-outline" size={20} color={colors.onTertiaryFixedVariant} />
         <AppText variant="bodySm" className="flex-1 text-on-tertiary-fixed-variant">
-          {hidesNames ? "Guest names show only if your role can see guests. " : ""}Emails and payment details are never shown.
+          Nights count the nights that fall in this month; the amount counts bookings that start this month. Blocked dates are not included.
+          {hidesNames ? " Guest names show only if your role can see guests." : ""}
         </AppText>
       </View>
     </View>

@@ -1,4 +1,4 @@
-import { useOrganizationList } from "@clerk/expo";
+import { useAuth, useOrganizationList, useUser } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -9,6 +9,7 @@ import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { TextField } from "@/components/text-field";
 import { posthog } from "@/config/posthog";
+import { hostClient } from "@/features/host/host-client";
 import { useThemeColors } from "@/theme";
 
 const MIN_NAME = 2;
@@ -25,25 +26,42 @@ const ADMIN_PERKS = [
 export default function CreateCompany() {
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
-  const { isLoaded, createOrganization, setActive } = useOrganizationList();
+  const { getToken } = useAuth();
+  const { user } = useUser();
+  const { isLoaded, setActive } = useOrganizationList();
   const [name, setName] = useState("");
+  const [hostName, setHostName] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdId, setCreatedId] = useState<string | null>(null);
 
   const trimmed = name.trim();
-  const isValid = trimmed.length >= MIN_NAME && trimmed.length <= MAX_NAME;
+  const trimmedHost = hostName.trim();
+  // Left empty, the host name is the company name.
+  const isValid =
+    trimmed.length >= MIN_NAME && trimmed.length <= MAX_NAME && (trimmedHost === "" || (trimmedHost.length >= MIN_NAME && trimmedHost.length <= MAX_NAME));
 
   async function create() {
     if (!isLoaded || !isValid) return;
     setIsCreating(true);
     setError(null);
     try {
-      // If an earlier attempt created the company but failed to open it, retrying only opens it:
-      // it never creates a second company with the same name.
-      const companyId = createdId ?? (await createOrganization({ name: trimmed })).id;
-      setCreatedId(companyId);
-      await setActive({ organization: companyId });
+      // One request creates the company and its host profile. If an earlier attempt created the
+      // company but not its host, the retry carries the company id and only adds the host: it never
+      // creates a second company with the same name.
+      const result = await hostClient.createCompany(() => getToken({ skipCache: true }), {
+        companyName: trimmed,
+        ...(trimmedHost ? { hostName: trimmedHost } : {}),
+        ...(createdId ? { organizationId: createdId } : {}),
+      });
+      if (!result.ok) {
+        if (result.organizationId) setCreatedId(result.organizationId);
+        throw new Error(result.code);
+      }
+      setCreatedId(result.data.organizationId);
+      // The server created the company, so refresh the user's memberships before opening it.
+      await user?.reload();
+      await setActive({ organization: result.data.organizationId });
       posthog?.capture("host_company_created");
       router.replace("/host");
     } catch {
@@ -90,6 +108,17 @@ export default function CreateCompany() {
           onSubmitEditing={() => void create()}
           error={error}
         />
+        <TextField
+          label="Host name"
+          icon="person-outline"
+          value={hostName}
+          onChangeText={setHostName}
+          placeholder={trimmed || "Same as company name"}
+          maxLength={MAX_NAME}
+          autoCapitalize="words"
+          returnKeyType="done"
+          onSubmitEditing={() => void create()}
+        />
         <AppText variant="bodySm" className="px-1 text-on-surface-variant">
           Guests see your host name, not your company name.
         </AppText>
@@ -110,7 +139,7 @@ export default function CreateCompany() {
 
         <Button title="Create company" size="lg" loading={isCreating} disabled={!isValid || !isLoaded} onPress={() => void create()} className="mt-2" />
         <AppText variant="bodySm" className="px-1 text-center text-on-surface-variant">
-          Linking your existing stays to this company is done by the Loom Stay team.
+          Your company gets a host profile now, so you can add your first stay as soon as it is created.
         </AppText>
       </ScrollView>
     </KeyboardAvoidingView>

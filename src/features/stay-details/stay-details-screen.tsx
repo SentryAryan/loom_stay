@@ -9,6 +9,7 @@ import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { posthog } from "@/config/posthog";
 import { useFavorites } from "@/features/stays/favorites";
+import { NewChip } from "@/features/stays/new-chip";
 import { useThemeColors } from "@/theme";
 
 import { AMENITIES_SHOWN, amenityFor } from "./amenities";
@@ -243,18 +244,30 @@ export function StayDetailsScreen({ id, from }: { id: string; from?: string }) {
                       </View>
                       <View
                         accessible
-                        accessibilityLabel={`Rated ${stay.rating.toFixed(1)} from ${stay.reviewCount} reviews`}
+                        accessibilityLabel={
+                          stay.reviewCount === 0 ? "No reviews yet" : `Rated ${stay.rating.toFixed(1)} from ${stay.reviewCount} reviews`
+                        }
                         className="items-center rounded-lg bg-surface-container px-4 py-2"
                       >
-                        <View className="flex-row items-center gap-1">
-                          <Ionicons name="star" size={18} color={colors.secondaryContainer} />
-                          <AppText variant="priceDisplay" numeric>
-                            {stay.rating.toFixed(1)}
+                        {stay.reviewCount === 0 ? (
+                          <NewChip />
+                        ) : (
+                          <View className="flex-row items-center gap-1">
+                            <Ionicons name="star" size={18} color={colors.secondaryContainer} />
+                            <AppText variant="priceDisplay" numeric>
+                              {stay.rating.toFixed(1)}
+                            </AppText>
+                          </View>
+                        )}
+                        {stay.reviewCount === 0 ? (
+                          <AppText variant="labelMd" numeric className="text-on-surface-variant">
+                            No reviews yet
                           </AppText>
-                        </View>
-                        <AppText variant="labelMd" numeric className="text-on-surface-variant">
-                          ({stay.reviewCount})
-                        </AppText>
+                        ) : (
+                          <AppText variant="labelMd" numeric className="text-on-surface-variant">
+                            ({stay.reviewCount})
+                          </AppText>
+                        )}
                       </View>
                     </View>
 

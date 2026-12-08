@@ -3,7 +3,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 
 import { hostClient, type GetFreshToken } from "./host-client";
-import type { HostBooking, HostCallResult, HostStay } from "./types";
+import type { HostBooking, HostCallResult, HostStayListItem } from "./types";
 
 export type HostResource<T> =
   | { status: "loading"; data: null; code: null }
@@ -53,7 +53,7 @@ function useHostResource<T>(
 }
 
 export function useHostStays(orgId: string | null | undefined) {
-  return useHostResource<{ stays: HostStay[] }>(orgId, hostClient.stays);
+  return useHostResource<{ stays: HostStayListItem[] }>(orgId, hostClient.stays);
 }
 
 export function useHostBookings(orgId: string | null | undefined) {

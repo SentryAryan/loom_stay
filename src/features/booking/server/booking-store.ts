@@ -126,11 +126,53 @@ export type ConfirmOutcome =
   | "amount_mismatch"
   | "dates_taken";
 
+export interface DateBlock {
+  id: string;
+  checkIn: string;
+  checkOut: string;
+}
+
+export interface DateConflict {
+  checkIn: string;
+  checkOut: string;
+  kind: "booking" | "hold" | "block";
+}
+
 export const bookingStore = {
   /** Nights taken by bookings and by other guests' live holds. The asking guest's own hold does not count. */
   async blockedRanges(propertyId: string, from: string, to: string, userId: string): Promise<BlockedRange[]> {
     const rows = await rpc<{ check_in: string; check_out: string }[]>("get_blocked_ranges", { p_property: propertyId, p_from: from, p_to: to, p_user: userId });
     return rows.map((row) => ({ checkIn: row.check_in, checkOut: row.check_out }));
+  },
+
+  /** Blocks nights for a host. Returns the new block's id, or the ranges in the way (bookings, live holds, other blocks). */
+  async blockDates(propertyId: string, checkIn: string, checkOut: string): Promise<{ blockId: string } | { conflicts: DateConflict[] }> {
+    const rows = await rpc<{ block_id: string | null; conflict_check_in: string | null; conflict_check_out: string | null; conflict_kind: string | null }[]>("block_dates", {
+      p_property: propertyId,
+      p_check_in: checkIn,
+      p_check_out: checkOut,
+    });
+    const first = rows[0];
+    if (!first) throw new ApiError(502, "unavailable");
+    if (first.block_id) return { blockId: first.block_id };
+    return {
+      conflicts: rows.map((row) => ({
+        checkIn: row.conflict_check_in ?? "",
+        checkOut: row.conflict_check_out ?? "",
+        kind: row.conflict_kind === "booking" || row.conflict_kind === "block" ? row.conflict_kind : "hold",
+      })),
+    };
+  },
+
+  /** Removes one block of the stay. False when it is not there. */
+  async unblockDates(propertyId: string, blockId: string): Promise<boolean> {
+    return rpc<boolean>("unblock_dates", { p_property: propertyId, p_block_id: blockId });
+  },
+
+  /** The stay's blocks that have not ended, soonest first. */
+  async listBlocks(propertyId: string): Promise<DateBlock[]> {
+    const rows = await rpc<{ block_id: string; check_in: string; check_out: string }[]>("list_date_blocks", { p_property: propertyId });
+    return rows.map((row) => ({ id: row.block_id, checkIn: row.check_in, checkOut: row.check_out }));
   },
 
   async createHold(input: {

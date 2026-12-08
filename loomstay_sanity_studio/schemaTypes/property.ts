@@ -152,6 +152,9 @@ export const property = defineType({
       options: {filter: 'kind == "check-in-out"'},
       validation: (r) => r.required(),
     }),
+    // Set by the host routes on a draft, never by hand. Hidden so Studio does not report them as unknown fields.
+    defineField({name: 'pausedByHost', type: 'boolean', hidden: true, readOnly: true}),
+    defineField({name: 'copyFailed', type: 'boolean', hidden: true, readOnly: true}),
   ],
   preview: {
     select: {title: 'title', city: 'city', country: 'country', media: 'images.0'},
