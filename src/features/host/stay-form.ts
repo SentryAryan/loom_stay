@@ -138,7 +138,7 @@ export function stayFormFromView(view: HostStayView): StayForm {
     nightlyPrice: typeof view.nightlyPrice === "number" ? String(view.nightlyPrice) : "",
     cleaningFee: typeof view.cleaningFee === "number" ? String(view.cleaningFee) : "",
     minNights: typeof view.minNights === "number" ? String(view.minNights) : "1",
-    images: (view.images ?? []).map((image) => ({ assetId: image.assetId, alt: image.alt })),
+    images: (view.images ?? []).map((image) => ({ assetId: image.assetId, alt: image.alt, url: image.url })),
   };
 }
 
