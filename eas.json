@@ -17,6 +17,10 @@
     },
     "preview": {
       "distribution": "internal",
+      "environment": "production",
+      "android": {
+        "buildType": "apk"
+      },
       "env": {
         "EXPO_PUBLIC_API_ORIGIN": "https://loom-stay.expo.app"
       }
