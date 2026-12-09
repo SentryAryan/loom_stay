@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { SANITY_DATASET, SANITY_PROJECT_ID } from "../../stays/sanity-config";
 import { ApiError } from "../../stays/server/api-guard";
 import { checkCopy, copyDependsOnChange, factsOf, type StayCopy, type StayFacts } from "../../stays/server/stay-copy";
 import { hostDocumentId } from "./host-company-rules";
@@ -444,7 +445,7 @@ export interface HostStayView {
   nightlyPrice?: number;
   cleaningFee?: number;
   minNights?: number;
-  images: { assetId: string; alt: string }[];
+  images: { assetId: string; alt: string; url?: string }[];
   rating?: number;
   reviewCount?: number;
 }
@@ -469,7 +470,7 @@ export function toStayView(id: string, doc: StayDoc): HostStayView {
     nightlyPrice: doc.nightlyPrice,
     cleaningFee: doc.cleaningFee,
     minNights: doc.minNights,
-    images: (doc.images ?? []).flatMap((image) => (image.asset?._ref ? [{ assetId: image.asset._ref, alt: image.alt ?? "" }] : [])),
+    images: (doc.images ?? []).flatMap((image) => (image.asset?._ref ? [{ assetId: image.asset._ref, alt: image.alt ?? "", url: imageUrlFor(image.asset._ref, SANITY_PROJECT_ID, SANITY_DATASET) ?? undefined }] : [])),
     rating: typeof doc.rating === "number" ? doc.rating : undefined,
     reviewCount: typeof doc.reviewCount === "number" ? doc.reviewCount : undefined,
   };

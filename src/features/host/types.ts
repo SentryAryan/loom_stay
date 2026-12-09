@@ -64,7 +64,7 @@ export interface HostStayView {
   nightlyPrice?: number;
   cleaningFee?: number;
   minNights?: number;
-  images: { assetId: string; alt: string }[];
+  images: { assetId: string; alt: string; url?: string }[];
   rating?: number;
   reviewCount?: number;
 }
