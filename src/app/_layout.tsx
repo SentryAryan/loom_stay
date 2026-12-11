@@ -18,6 +18,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { PostHogProvider } from "posthog-react-native";
 
 import { posthog } from "@/config/posthog";
+import { checkForOtaUpdate } from "@/config/updates";
 import { isDeleteResumePending } from "@/features/account/resume-delete";
 import { tokenCache } from "@/features/auth/token-cache";
 import { FavoritesProvider } from "@/features/stays/favorites";
@@ -55,6 +56,12 @@ export default function RootLayout() {
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(colors.background);
   }, [colors.background]);
+
+  // Background OTA check on native release builds (no-op on web/dev). A found
+  // update downloads now and applies at the next cold start; see config/updates.ts.
+  useEffect(() => {
+    void checkForOtaUpdate();
+  }, []);
 
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular,
