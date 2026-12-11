@@ -184,15 +184,18 @@ export function toSanityFields(input: UpdateStayRequest): Record<string, unknown
   return out;
 }
 
-/** A new stay's draft: the request's fields plus everything the server sets. `host` is the company's own. */
-export function buildNewStayDraft(input: { id: string; orgId: string; request: CreateStayRequest }): Record<string, unknown> {
+/**
+ * A new stay's draft: the request's fields plus everything the server sets. `host` is the company's
+ * own host document: `hostId` when given (a company linked by hand to a seeded host), else `host-<orgId>`.
+ */
+export function buildNewStayDraft(input: { id: string; orgId: string; hostId?: string; request: CreateStayRequest }): Record<string, unknown> {
   const { id, orgId, request } = input;
   return {
     ...toSanityFields(request),
     _id: draftId(id),
     _type: "property",
     slug: { _type: "slug", current: slugFor(request.title, id) },
-    host: ref(hostDocumentId(orgId)),
+    host: ref(input.hostId ?? hostDocumentId(orgId)),
     rating: 0,
     reviewCount: 0,
     cancellationPolicy: ref(DEFAULT_POLICY_IDS.cancellationPolicy),
