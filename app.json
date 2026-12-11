@@ -7,6 +7,13 @@
     "icon": "./assets/images/others/icon.png",
     "scheme": "loomstay",
     "userInterfaceStyle": "automatic",
+    "updates": {
+      "url": "https://u.expo.dev/0f402e5c-b8fe-4ef3-bbed-158656d8c245",
+      "checkAutomatically": "NEVER"
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
     "ios": {
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.aryansrivastava.loomstay",
