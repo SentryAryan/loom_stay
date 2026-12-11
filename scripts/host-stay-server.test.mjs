@@ -64,10 +64,10 @@ function fakeSanity({ copy = [goodCopy], claims = { claims: [] }, failMutate = (
       if (query === HOST_OWNED_STAY_RAW_QUERY) return ownedBy(params.orgId).filter((d) => d._id === params.id || d._id === params.draftId).map(withHostId);
       if (query === IMAGE_ASSETS_QUERY) return params.ids.filter((id) => assets.has(id)).length;
       if (query.includes('_type == "host"')) {
-        // Like the real query: any published host linked to the org, the canonical id first.
-        const hosts = [...docs.values()].filter((d) => d._type === "host" && d.clerkOrgId === params.orgId);
-        const canonical = hosts.find((h) => h._id === params.hostId);
-        return (canonical ?? hosts[0])?._id ?? null;
+        // Like the real query: the ids of every published host linked to the org, sorted.
+        // Only constructs plain GROQ (`order(_id asc)`), which the live query was checked against.
+        assert.match(query, /\| order\(_id asc\)\._id$/, "host lookup must stay a GROQ shape that parses");
+        return [...docs.values()].filter((d) => d._type === "host" && d.clerkOrgId === params.orgId).map((d) => d._id).sort();
       }
       throw new Error(`unexpected query ${query}`);
     },

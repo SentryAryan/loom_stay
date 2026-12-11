@@ -202,10 +202,12 @@ async function publish(
  * canonical id wins when both exist.
  */
 async function requireHost(deps: StayDeps, orgId: string): Promise<string> {
-  const found = await deps.writer.query<string | null>(
-    `*[_type == "host" && clerkOrgId == $orgId && !(_id in path("drafts.**"))] | order(_id == $hostId desc, _id asc)[0]._id`,
-    { hostId: hostDocumentId(orgId), orgId },
+  const ids = await deps.writer.query<string[]>(
+    `*[_type == "host" && clerkOrgId == $orgId && !(_id in path("drafts.**"))] | order(_id asc)._id`,
+    { orgId },
   );
+  const canonical = hostDocumentId(orgId);
+  const found = ids.includes(canonical) ? canonical : ids[0];
   // A company created before hosts existed and not yet linked has no host document.
   if (!found) throw new ApiError(409, "host_missing");
   return found;
