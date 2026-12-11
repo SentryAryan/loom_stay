@@ -196,13 +196,19 @@ async function publish(
   await deps.writer.mutate(mutations);
 }
 
-async function requireHost(deps: StayDeps, orgId: string): Promise<void> {
+/**
+ * The id of the published host document linked to the company by `clerkOrgId`. A company made in the app
+ * has `host-<orgId>`; one the Loom Stay team linked to a seeded host has that host's own id. The
+ * canonical id wins when both exist.
+ */
+async function requireHost(deps: StayDeps, orgId: string): Promise<string> {
   const found = await deps.writer.query<string | null>(
-    `*[_type == "host" && _id == $hostId && clerkOrgId == $orgId && !(_id in path("drafts.**"))][0]._id`,
+    `*[_type == "host" && clerkOrgId == $orgId && !(_id in path("drafts.**"))] | order(_id == $hostId desc, _id asc)[0]._id`,
     { hostId: hostDocumentId(orgId), orgId },
   );
-  // A company created before hosts existed has no host document: it is linked by the Loom Stay team.
+  // A company created before hosts existed and not yet linked has no host document.
   if (!found) throw new ApiError(409, "host_missing");
+  return found;
 }
 
 export async function listStayStatuses(orgId: string, deps: StayDeps = stayDeps()): Promise<StayResponse[]> {
@@ -263,10 +269,10 @@ export async function getStay(orgId: string, id: string, deps: StayDeps = stayDe
 }
 
 export async function createStay(orgId: string, request: CreateStayRequest, deps: StayDeps = stayDeps()): Promise<StayResponse> {
-  await requireHost(deps, orgId);
+  const hostId = await requireHost(deps, orgId);
   await assertImagesExist(deps, request);
   const id = deps.newId();
-  const draft = buildNewStayDraft({ id, orgId, request }) as unknown as StayDoc;
+  const draft = buildNewStayDraft({ id, orgId, hostId, request }) as unknown as StayDoc;
   const pair = await saveAndPublish(deps, { id, pair: { id, published: null, draft: null }, before: null, next: draft, publishNow: true });
   return respond(pair, deps.now(), true);
 }

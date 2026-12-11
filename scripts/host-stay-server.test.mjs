@@ -47,6 +47,8 @@ function fakeSanity({ copy = [goodCopy], claims = { claims: [] }, failMutate = (
   const docs = new Map();
   docs.set("host-org_mine", { _id: "host-org_mine", _type: "host", clerkOrgId: "org_mine" });
   docs.set("host-org_other", { _id: "host-org_other", _type: "host", clerkOrgId: "org_other" });
+  // A seeded host the Loom Stay team linked to a company by hand: its id is not `host-<orgId>`.
+  docs.set("host-sarah", { _id: "host-sarah", _type: "host", clerkOrgId: "org_linked" });
   const assets = new Set([ASSET, OTHER_ASSET]);
   const log = { mutations: [], generations: 0, claimChecks: 0, queries: [] };
   let generated = 0;
@@ -62,8 +64,10 @@ function fakeSanity({ copy = [goodCopy], claims = { claims: [] }, failMutate = (
       if (query === HOST_OWNED_STAY_RAW_QUERY) return ownedBy(params.orgId).filter((d) => d._id === params.id || d._id === params.draftId).map(withHostId);
       if (query === IMAGE_ASSETS_QUERY) return params.ids.filter((id) => assets.has(id)).length;
       if (query.includes('_type == "host"')) {
-        const host = docs.get(params.hostId);
-        return host && host.clerkOrgId === params.orgId ? host._id : null;
+        // Like the real query: any published host linked to the org, the canonical id first.
+        const hosts = [...docs.values()].filter((d) => d._type === "host" && d.clerkOrgId === params.orgId);
+        const canonical = hosts.find((h) => h._id === params.hostId);
+        return (canonical ?? hosts[0])?._id ?? null;
       }
       throw new Error(`unexpected query ${query}`);
     },
@@ -179,6 +183,15 @@ test("a company with no host document is refused before anything is written", as
   const { log, deps } = fakeSanity();
   await assert.rejects(() => createStay("org_nohost", request(), deps), (e) => e.status === 409 && e.message === "host_missing");
   assert.equal(log.mutations.length, 0);
+});
+
+test("a company linked to a seeded host by hand can create a stay owned through that host", async () => {
+  const { docs, deps } = fakeSanity();
+  const result = await createStay("org_linked", request(), deps);
+  assert.equal(result.status, "live");
+  const stay = [...docs.values()].find((d) => d._type === "property" && !d._id.startsWith("drafts."));
+  assert.equal(stay.host._ref, "host-sarah");
+  assert.equal((await listStayStatuses("org_linked", deps)).length, 1);
 });
 
 test("photos that are not Sanity image assets are refused before anything is written", async () => {

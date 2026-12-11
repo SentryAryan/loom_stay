@@ -169,6 +169,8 @@ export function saveErrorMessage(code: string): string {
       return "Check your connection and try again.";
     case "paused_with_bookings":
       return "This stay has an upcoming booking. Pause it after that booking, or cancel the booking first.";
+    case "host_missing":
+      return "Your company isn't set up to publish stays yet. Contact the Loom Stay team to finish linking it.";
     case "already_live":
       return "This stay is already live.";
     case "not_live":

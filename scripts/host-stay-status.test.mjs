@@ -95,5 +95,7 @@ test("failed save codes get a specific sentence, pause-with-bookings included", 
   assert.match(saveErrorMessage("already_live"), /already live/);
   assert.match(saveErrorMessage("not_live"), /not live/);
   assert.match(saveErrorMessage("network"), /connection/);
+  assert.match(saveErrorMessage("host_missing"), /Loom Stay team/);
+  assert.doesNotMatch(saveErrorMessage("host_missing"), /try again/i);
   assert.match(saveErrorMessage("whatever"), /try again/i);
 });
